@@ -405,7 +405,7 @@
           <button class="arrow" title="Move the row" onclick="moveRow('input-list', 200)">
             <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
           </button>
-          <label class="upload add" title="Add data from files: a table (CSV) with lon and lat columns (points) or a geometry_wkt column (lines or areas), or GeoJSON. Only what is in the project's area is kept.">
+          <label class="upload add" title="Add data from files: a table (CSV) with lon and lat columns (points) or a geometry_wkt column (lines or areas), or GeoJSON. Digitized drawings keep their colours and shapes. Only what is in the project's area is kept.">
             <svg viewBox="0 0 24 24"><path d="M12 20V8"/><path d="m7 13 5-5 5 5"/><path d="M4 4h16"/></svg>
             Import
             <input type="file" accept=".csv,.geojson,.json" multiple onchange="importData(this)">

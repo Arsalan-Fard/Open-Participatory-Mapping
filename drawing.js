@@ -188,6 +188,14 @@ function addFeature(item, toolName, featureColour, type, coordinates, text) {
   return feature;
 }
 
+// The number of a new item: its time, but never twice the same, as two pointers can start in
+// the same millisecond, and the eraser can cut a line into several at once
+var lastItem = 0;
+function newItem() {
+  lastItem = Math.max(Date.now(), lastItem + 1);
+  return lastItem;
+}
+
 // Removes all the features of one item
 function removeItem(item) {
   drawings = drawings.filter(function (feature) { return feature.properties.item !== item; });
@@ -300,7 +308,7 @@ function pressMap(event) {
     penLine = addFeature(Date.now(), 'pen', colour, 'LineString', [place, place]);
   }
   if (toolInUse === 'eraser') {
-    erase(press);
+    erase(press, eraserRadius, []);
   }
   if (toolInUse === 'move') {
     var items = itemsAt(press, 8);
@@ -340,7 +348,7 @@ window.addEventListener('pointermove', function (event) {
     }
   }
 
-  if (toolInUse === 'eraser') erase(point);
+  if (toolInUse === 'eraser') erase(point, eraserRadius, []);
 
   // Move shifts the features it moves by the way the mouse went
   if (moving) {
@@ -413,10 +421,80 @@ function partsToMove(item, point) {
   return parts;
 }
 
-// The eraser removes every item it touches (in its circle around the mouse), each one whole
-function erase(point) {
-  var items = itemsAt(point, eraserRadius);
-  for (var i = 0; i < items.length; i++) removeItem(items[i]);
+// The eraser removes what is in its circle (its centre and radius in pixels of the map): of a pen
+// line, only the part in the circle; every other item it touches goes whole (a sticker, a text,
+// a path, a walking reach). keep: the items not to erase (the lines that pointers are drawing).
+function erase(point, radius, keep) {
+  var items = itemsAt(point, radius);
+  for (var i = 0; i < items.length; i++) {
+    if (keep.indexOf(items[i]) >= 0) continue;
+    var parts = drawings.filter(function (feature) { return feature.properties.item === items[i]; });
+    if (parts.length === 1 && parts[0].properties.tool === 'pen') cutLine(parts[0], point, radius);
+    else removeItem(items[i]);
+  }
+}
+
+// Cuts away the part of a pen line that is in the circle. Each segment of the line (from one
+// place to the next) keeps what is outside the circle; where the line goes in and comes out, a
+// place is added, on the edge of the circle. What is left of the line takes its place: one line
+// or more, each a new item (or none, if it was all in the circle).
+function cutLine(line, point, radius) {
+  var places = line.geometry.coordinates;
+  var centre = { x: point[0], y: point[1] };
+  var pieces = [];   // the parts left, each a list of places
+  var piece = [];    // the part being followed now
+  var cut = false;
+  var a = map.project(places[0]);
+  if (Math.hypot(a.x - centre.x, a.y - centre.y) > radius) piece.push(places[0]);
+  for (var i = 1; i < places.length; i++) {
+    var b = map.project(places[i]);
+    var inside = insideCircle(a, b, centre, radius);
+    if (!inside) {
+      piece.push(places[i]);
+    } else {
+      cut = true;
+      if (inside[0] > 0) piece.push(placeAlong(a, b, inside[0]));   // it goes into the circle here
+      if (piece.length > 1) pieces.push(piece);
+      piece = [];
+      if (inside[1] < 1) piece.push(placeAlong(a, b, inside[1]), places[i]);   // and comes out here
+    }
+    a = b;
+  }
+  if (!cut) return;   // the line only passed near the circle
+  if (piece.length > 1) pieces.push(piece);
+
+  // The parts left go where the line was in the list, so they are drawn at the same height
+  var at = drawings.indexOf(line);
+  drawings.splice(at, 1);
+  for (var k = 0; k < pieces.length; k++) {
+    var properties = Object.assign({}, line.properties, { item: newItem() });
+    drawings.splice(at + k, 0, { type: 'Feature', properties: properties, geometry: { type: 'LineString', coordinates: pieces[k] } });
+  }
+  showDrawings();
+}
+
+// The part of the segment from a to b (points in pixels) that is in the circle: [from, to], as
+// fractions of the way from a to b (0 is a, 1 is b), or null if none of it is. The points of the
+// segment at the radius from the centre are found by solving a second degree equation.
+function insideCircle(a, b, centre, radius) {
+  var dx = b.x - a.x;
+  var dy = b.y - a.y;
+  var fx = a.x - centre.x;
+  var fy = a.y - centre.y;
+  var qa = dx * dx + dy * dy;
+  var qc = fx * fx + fy * fy - radius * radius;
+  if (qa === 0) return qc <= 0 ? [0, 1] : null;   // a and b are the same point
+  var qb = 2 * (fx * dx + fy * dy);
+  var d = qb * qb - 4 * qa * qc;
+  if (d <= 0) return null;   // the line of the segment misses the circle
+  var from = Math.max(0, (-qb - Math.sqrt(d)) / (2 * qa));
+  var to = Math.min(1, (-qb + Math.sqrt(d)) / (2 * qa));
+  return from < to ? [from, to] : null;
+}
+
+// The place at a fraction of the way from a to b (points in pixels)
+function placeAlong(a, b, fraction) {
+  return map.unproject([a.x + fraction * (b.x - a.x), a.y + fraction * (b.y - a.y)]).toArray();
 }
 
 // --- Text ---

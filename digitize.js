@@ -578,11 +578,13 @@ function importFile(files, n, place) {
       for (var f = 0; f < file.features.length; f++) {
         var feature = file.features[f];
         var properties = feature.properties;
+        // (A drawing of data may also say the photo or the session it was made in, in the file
+        // it came from: it only goes back to its data)
         for (var q = 0; q < photoList.length; q++) {
-          if (photoList[q].name === properties.photo) photoList[q].drawings.push(feature);
+          if (!properties.data && photoList[q].name === properties.photo) photoList[q].drawings.push(feature);
         }
         for (var r = 0; r < sessionList.length; r++) {
-          if (sessionList[r].name === properties.session) sessionList[r].drawings.push(feature);
+          if (!properties.data && sessionList[r].name === properties.session) sessionList[r].drawings.push(feature);
         }
         for (var u = 0; u < dataList.length; u++) {
           if (dataList[u].name === properties.data) dataList[u].drawings.push(feature);

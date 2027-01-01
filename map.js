@@ -148,6 +148,14 @@ function borrowPois(from, to) {
   }
 }
 
+// The POIs whose icon in the style is a full blue square: they look much bigger than the
+// round icons of the other POIs, so they are drawn small like the bus stops.
+var bluePois = [
+  'railway', 'railway_light', 'railway_metro', 'harbor', 'ferry',
+  'entrance', 'fuel', 'car', 'parking', 'parking_garage',
+  'airport', 'airfield', 'heliport', 'aerialway'
+];
+
 // Gets the POI layers of a style ready. A new style starts from zero,
 // so this is done again each time a layer is shown.
 function preparePois() {
@@ -159,10 +167,16 @@ function preparePois() {
     poiRules[id] = map.getFilter(id);
     map.setLayoutProperty(id, 'text-optional', true);   // a name that has no room is left out, its icon stays
 
-    // Parking signs are full blue squares, so they look bigger than the round icons of the
-    // other POIs. They are drawn at 0.7 of their size, as the style draws the stations.
+    // Full blue squares (stations, harbors, parking...) are drawn small, like the bus stops,
+    // and grow a little when zoomed in.
     if (id === 'poi_r1' || id === 'poi_r7' || id === 'poi_r20') {
-      map.setLayoutProperty(id, 'icon-size', ['match', ['get', 'class'], 'parking', 0.7, 1]);
+      map.setLayoutProperty(id, 'icon-size', [
+        'interpolate', ['linear'], ['zoom'],
+        15, ['match', ['get', 'class'], bluePois, 0.5, 1],
+        18, ['match', ['get', 'class'], bluePois, 0.65, 1]
+      ]);
+    } else if (id === 'poi_transit') {
+      map.setLayoutProperty(id, 'icon-size', ['interpolate', ['linear'], ['zoom'], 15, 0.5, 18, 0.65]);
     }
   }
   addFarLayers();   // copies of the POI layers, for zoom 13 to 14 (see further below)

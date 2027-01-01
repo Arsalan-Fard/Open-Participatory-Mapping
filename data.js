@@ -7,7 +7,9 @@
 // project's map, and the file itself is not changed.
 //
 // Points become stickers, lines become pen lines and areas (polygons) become areas, each data in
-// its own colour, with what the file says of them (its other columns) in their properties.
+// its own colour, with what the file says of them (its other columns) in their properties. But a
+// file of digitized drawings says the colour and the shape of each one: they are kept (see
+// keepType), so its green triangles are counted with those of the photos.
 //
 // The data of a project are kept in the database of the browser, under 'data-' and the key of
 // the project. Each is { name, colour, drawings }: its name is the name of its file.
@@ -28,45 +30,39 @@ function importData(input) {
   var files = [];
   for (var i = 0; i < input.files.length; i++) files.push(input.files[i]);
   input.value = '';   // so the same files can be chosen again
-  var area = {
-    box: projectArea(),
-    name: (printed && printed.corners) ? 'on the printed sheet' : 'on the map as it is now'
-  };
-  readDataFile(files, 0, area, []);
+  readDataFile(files, 0, projectArea(), []);
 }
 
-// Reads the file number n, then the next one. 'said': what is said of each file, at the end.
-function readDataFile(files, n, area, said) {
+// Reads the file number n, then the next one. 'nothing': the names of the files that gave
+// nothing, the only ones a message tells of, at the end (the others show on the map).
+function readDataFile(files, n, box, nothing) {
   if (n === files.length) {
     keepInBrowser('data-' + projects[current].key, dataSets);
     showResults();
-    showMessage(said.join(' '));
+    showMessage(nothing.length > 0 ? 'Nothing for this map in: ' + nothing.join(', ') + '.' : '');
     return;
   }
   var name = files[n].name.replace(/\.[^.]*$/, '');   // its name, without '.csv'
-  showMessage('Reading ' + name + '…');
 
   files[n].text().then(function (text) {
-    var cut = { features: [], all: 0 };   // what is kept, and of how many
+    var kept = [];   // the features of the file that are in the box
     try {
       if (/\.csv$/i.test(files[n].name)) {
-        cutTable(text, area.box, cut);
+        cutTable(text, box, kept);
       } else {
         var file = JSON.parse(text);
         (file.features || []).forEach(function (feature) {
-          cutPieces(feature.geometry, feature.properties || {}, area.box, cut);
+          cutPieces(feature.geometry, feature.properties || {}, box, kept);
         });
       }
     } catch (error) {
-      said.push(name + ' could not be read.');
-      readDataFile(files, n + 1, area, said);
-      return;
+      kept = [];
+      name = name + ' (could not be read)';
     }
 
-    said.push((cut.all === 0) ? name + ': no points, lines or areas in it.'
-      : name + ': ' + cut.features.length + ' of ' + cut.all + ' kept, those ' + area.name + '.');
-    if (cut.features.length > 0) addData(name, cut.features);
-    readDataFile(files, n + 1, area, said);
+    if (kept.length > 0) addData(name, kept);
+    else nothing.push(name);
+    readDataFile(files, n + 1, box, nothing);
   });
 }
 
@@ -98,8 +94,9 @@ function meetsBox(places, box) {
   return west <= box[2] && east >= box[0] && south <= box[3] && north >= box[1];
 }
 
-// Adds the data to the project, in its own colour, at the end of the row. Data of the same name
-// is replaced, and keeps its colour: so a file can be imported again, after the area changed.
+// Adds the data to the project, at the end of the row: in its own colour, but for the drawings
+// that have a type already. Data of the same name is replaced, and keeps its colour: so a file
+// can be imported again, after the area changed.
 function addData(name, features) {
   var colour = null;
   for (var i = inputs.length - 1; i >= 0; i--) {
@@ -112,6 +109,7 @@ function addData(name, features) {
   if (!colour) colour = freeColour();
 
   features.forEach(function (feature) {
+    if (keepType(feature.properties)) return;
     if (feature.geometry.type === 'Point') {
       feature.properties.tool = 'sticker';
       feature.properties.shape = 'circle';
@@ -125,6 +123,18 @@ function addData(name, features) {
   var data = { name: name, colour: colour, drawings: features };
   dataSets.push(data);
   inputs.push({ name: name, drawings: features, shown: true, data: data });
+}
+
+// Does the file say what this is: a drawing, with its colour and its shape? Then they are kept.
+// Two kinds of files do: those of Export ('tool', 'colour'), and those of the digitizer of the
+// first version of this app, in other words ('kind', 'color'), put here in those of this one.
+function keepType(about) {
+  if (about.kind === 'sticker' || about.kind === 'line') {
+    about.tool = (about.kind === 'line') ? 'pen' : 'sticker';
+    about.colour = about.color;
+  }
+  var tools = ['sticker', 'pen', 'text', 'path', 'pin', 'label', 'reach', 'area'];
+  return tools.indexOf(about.tool) >= 0 && /^#[0-9a-f]{6}$/i.test(about.colour);
 }
 
 // The first colour that no data of the project has; when all are taken, they are used again
@@ -141,7 +151,7 @@ function freeColour() {
 // The rows of a table (CSV), cut to the box. A row is a point, in its 'lon' and 'lat' columns,
 // or else a line or an area in its 'geometry_wkt' column (see wktGeometry). Its other columns
 // are what is said of it.
-function cutTable(text, box, cut) {
+function cutTable(text, box, kept) {
   var lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);   // \uFEFF: a mark some programs put at the start
   var header = csvValues(lines[0]);
   var lon = header.indexOf('lon');
@@ -161,7 +171,7 @@ function cutTable(text, box, cut) {
     for (var k = 0; k < header.length; k++) {
       if (k !== lon && k !== lat && k !== wkt) about[header[k]] = values[k];
     }
-    cutPieces(geometry, about, box, cut);
+    cutPieces(geometry, about, box, kept);
   }
 }
 
@@ -219,10 +229,10 @@ function wktGroups(text) {
   });
 }
 
-// Adds to the cut the points, lines and areas of a geometry (GeoJSON) that meet the box (a line
+// Adds to 'kept' the points, lines and areas of a geometry (GeoJSON) that meet the box (a line
 // or an area: the box around it). A MultiLineString is several lines, a MultiPolygon several
 // areas.
-function cutPieces(geometry, about, box, cut) {
+function cutPieces(geometry, about, box, kept) {
   if (!geometry) return;
   var pieces = [];
   if (geometry.type === 'Point' || geometry.type === 'LineString' || geometry.type === 'Polygon') {
@@ -234,12 +244,11 @@ function cutPieces(geometry, about, box, cut) {
   }
 
   for (var i = 0; i < pieces.length; i++) {
-    cut.all += 1;
     var places = pieces[i].coordinates;                                  // the points of a line
     if (pieces[i].type === 'Point') places = [pieces[i].coordinates];    // the point itself
     if (pieces[i].type === 'Polygon') places = pieces[i].coordinates[0]; // the edge of an area
     if (meetsBox(places, box)) {
-      cut.features.push({ type: 'Feature', properties: Object.assign({}, about), geometry: pieces[i] });
+      kept.push({ type: 'Feature', properties: Object.assign({}, about), geometry: pieces[i] });
     }
   }
 }

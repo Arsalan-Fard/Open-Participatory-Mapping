@@ -41,7 +41,7 @@ var types = [];
 function showResults() {
   gathered = { lines: [], areas: [], texts: [], stickers: [], heat: [] };
   var found = {};    // type -> how many
-  var dataOf = {};   // type -> the name of the data it comes from (each data has its own colour)
+  var dataOf = {};   // type -> the name of the data it comes from, if it is in the data's own colour
 
   for (var i = 0; i < inputs.length; i++) {
     if (!inputs[i].shown) continue;
@@ -51,16 +51,17 @@ function showResults() {
       var feature = drawings[k];
       var tool = feature.properties.tool;
       var place = feature.geometry.coordinates;
+      var ownColour = inputs[i].data && feature.properties.colour === inputs[i].data.colour;
 
       if (tool === 'pen' || tool === 'path') {
         var lineType = feature.properties.colour + ' line';
         found[lineType] = (found[lineType] || 0) + 1;
-        if (inputs[i].data) dataOf[lineType] = inputs[i].name;
+        if (ownColour) dataOf[lineType] = inputs[i].name;
         gathered.lines.push(feature);
       } else if (tool === 'area') {
         var areaType = feature.properties.colour + ' area';
         found[areaType] = (found[areaType] || 0) + 1;
-        if (inputs[i].data) dataOf[areaType] = inputs[i].name;
+        if (ownColour) dataOf[areaType] = inputs[i].name;
         gathered.areas.push(feature);
       } else if (tool === 'text') {
         gathered.texts.push(feature);
@@ -69,7 +70,7 @@ function showResults() {
         var shape = feature.properties.shape || 'circle';   // stickers of old have no shape
         var type = feature.properties.colour + ' ' + shape;
         found[type] = (found[type] || 0) + 1;
-        if (inputs[i].data) dataOf[type] = inputs[i].name;
+        if (ownColour) dataOf[type] = inputs[i].name;
         var point = pointOfType(place, type);
         point.properties.shape = shape;
         gathered.stickers.push(point);

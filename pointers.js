@@ -265,14 +265,6 @@ function beyond(edge, pixels) {
 // The tools of a pointer
 // ---------------------------------------------------------------------------
 
-// The number of a new item: its time, but never twice the same, as two pointers can start in
-// the same millisecond
-var lastItem = 0;
-function newItem() {
-  lastItem = Math.max(Date.now(), lastItem + 1);
-  return lastItem;
-}
-
 // Draw: the first point starts a line in the pointer's colour; the next ones are added to it
 // when they are 3 pixels from the last one. A line erased while drawn, or of another step (see
 // steps.js), is not drawn on: a new one starts.
@@ -289,12 +281,14 @@ function drawLine(state, pointer, at, place) {
   }
 }
 
-// Erase: every item less than 32 pixels away goes, but not a line that a pointer is drawing
+// Erase: what is less than 32 pixels away goes, as with the mouse's eraser (of a pen line, only
+// that part: see erase in drawing.js), but not a line that a pointer is drawing
 function eraseAt(at) {
-  itemsAt([at.x, at.y], 32).forEach(function (item) {
-    var drawn = pointerStates.some(function (state) { return state.line && state.line.properties.item === item; });
-    if (!drawn) removeItem(item);
+  var drawn = [];
+  pointerStates.forEach(function (state) {
+    if (state.line) drawn.push(state.line.properties.item);
   });
+  erase([at.x, at.y], 32, drawn);
 }
 
 // Select: the pointer takes the item at most 48 pixels away, and moves it with it (as Move

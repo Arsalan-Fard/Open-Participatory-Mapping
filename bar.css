@@ -370,6 +370,19 @@ dialog p {
   visibility: visible;
 }
 
+/* Above an entry of the two rows, an unseen band as wide as the entry and as high as its trash
+   can: it is part of the entry, so the pointer can go up to the trash from the side, and it does
+   not hide on the way. (The trash is drawn over it, so it is still the trash that is clicked.) */
+#project-list .entry::before,
+#input-list .entry::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  height: 30px;
+}
+
 .menu .trash:hover {
   background-color: #ffe3e3;
 }
