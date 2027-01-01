@@ -59,3 +59,11 @@ In **Workshop → Markers**, you can configure and print the AprilTag markers as
 Try it directly in your browser at **[https://arsalan-fard.github.io/Open-Participatory-Mapping/](https://arsalan-fard.github.io/Open-Participatory-Mapping/)** — nothing to install.
 
 > Street view requires a Google Maps API key (with the Maps JavaScript API enabled), which you can paste under **Tools → Street view**.
+
+## License
+
+Free for non-commercial use, under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). That includes personal projects, schools and universities, public research, charities, and government institutions.
+
+**For commercial use**, you need a separate license: contact [Arsalan-Fard](https://github.com/Arsalan-Fard) on GitHub.
+
+The maps, satellite images and routes come from other services, which have their own terms.
