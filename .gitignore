@@ -1,71 +1,8 @@
-# --- Python ---
-__pycache__/
-*.pyc
-
-# --- Build output (PyInstaller) ---
-/build/
-/dist/
-
-# --- Node ---
-node_modules/
-
-# --- Secrets / credentials ---
+# Secrets / credentials
 token.txt
-Expo/school-scenario/mapbox.txt
 
-# --- Local-only notes (not published) ---
-/Guide.txt
-
-/.agents
-
-# --- Launcher-created environment & logs ---
-/.venv/
-launcher.log
-
-# Local renderer preference (maplibre/mapbox)
-/data/renderer_config.json
-
-# Facilitator-uploaded data layers & their catalog (per-deployment, not source)
-/data/custom_layers/
-/data/data_layer_catalog.json
-# Large per-deployment source assets for the data layers (uMap backup + export)
-/data/*.umap
-/data/institut_polytechnique_de_paris.geojson
-
-# Runtime-generated marker settings
-/data/marker_settings.json
-
-# Runtime-generated printable map sheets (PDF, reference PNG, coordinate JSON)
-/data/map_sheets/
-/data
-
-# Recorded media & audio
-/audio_chunks/
-/backend_recordings/
-
-# Workshop session data (per-deployment, not source)
-/sessions/
-/cache/
-
-# Uploaded floorplans (per-deployment, DXF uploads land here)
-/floorplan/*
-!/floorplan/.gitkeep
-
-# Runtime-generated marker images
-/web/apriltags/
-
-# Temporary SketchMap result mirrored into the static web root for comparison
-/web/temp-sketchmap-result.geojson
-/web/temp-sketchmap-result-1.geojson
-/web/temp-sketchmap-result-2.geojson
-/web/temp-sketchmap-raster-*.png
-
-# Site/deployment-specific data
-ip_paris_amenities.geojson
-
-# Large regenerable datasets (rebuild with Expo/school-scenario/tools/download_paris_arrondissement_roads.py)
-/Expo
-Expo/school-scenario/data/*
-!Expo/school-scenario/data/.gitkeep
-
-map-sheet-3-drawing.geojson
+# Local agent / OS files
+.DS_Store
+Thumbs.db
+.agents/
+.claude/

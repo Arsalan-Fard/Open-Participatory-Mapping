@@ -1,0 +1,125 @@
+/* map.css: the look of what changes the map: the uploaded image, the Map menu and the Search
+   menu. */
+
+/* The uploaded image fills the whole window too, on top of the map.
+   It is hidden until it is chosen. */
+#picture {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 10;             /* above everything the map draws */
+  object-fit: contain;     /* the whole image is visible, not stretched */
+  background: #ffffff;
+}
+
+/* The Map menu, on one line, about as wide as the bar: the layers, small pictures without
+   their names, then the POIs */
+.map-menu {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 2px;
+  padding: 6px;
+}
+
+.map-menu button,
+.map-menu .upload {
+  padding: 3px;
+}
+
+.map-menu img,
+.map-menu .icon-box {
+  width: 58px;
+  height: 58px;            /* square, as tall as the two rows of POIs with their slider */
+  margin: 0;
+}
+
+/* The POIs: the groups in two rows of four, then the slider standing at the end of the rows */
+.pois {
+  display: grid;
+  grid-template-columns: repeat(4, auto) auto;
+  grid-template-rows: auto auto;
+  gap: 0 2px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* While the layer has no POIs of its own (OSM default, an uploaded image), they are off */
+.pois:disabled {
+  opacity: 0.35;
+}
+
+/* One group: a checkbox with its name */
+.pois label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 3px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.pois input {
+  accent-color: #0f766e;   /* the colour of a ticked box and of the slider */
+}
+
+.pois input[type=checkbox] {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+}
+
+/* How many POIs: Many at the top, the slider, Few at the bottom, across the two rows */
+.amount {
+  grid-column: 5;
+  grid-row: 1 / 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding-left: 6px;
+  border-left: 1px solid #dfe3ea;
+  font-size: 10px;
+  color: #5c677d;
+}
+
+/* A slider standing up, with its low end at the bottom */
+.amount input {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 18px;
+  height: 44px;
+  margin: 0;
+}
+
+/* The search menu: a box to type in, with a line of text for the answer below */
+.search-menu {
+  display: block;
+  padding: 12px;
+}
+
+.search-menu input {
+  box-sizing: border-box;
+  width: 280px;
+  padding: 10px 12px;
+  border: 1px solid #c9d0dc;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+#search-message {
+  width: 280px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: #5c677d;
+}
+
+#search-message:empty {
+  display: none;
+}

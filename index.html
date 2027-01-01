@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Open Participatory Mapping</title>
+
+  <!-- MapLibre draws the map -->
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.7.1/dist/maplibre-gl.css">
+  <script src="https://unpkg.com/maplibre-gl@5.7.1/dist/maplibre-gl.js"></script>
+
+  <!-- jsPDF writes PDF files and docx writes Word files, for Generate.
+       defer: the page does not wait for them to arrive before it shows. -->
+  <script defer src="https://unpkg.com/jspdf@4.2.1/dist/jspdf.umd.min.js"></script>
+  <script defer src="https://unpkg.com/docx@9.18.0/dist/index.iife.js"></script>
+
+  <!-- Pbf and VectorTile read the tiles of the map data, for the POIs from zoom 13 to 14.
+       They are made as "modules", so they are loaded with import. -->
+  <script type="module">
+    import Pbf from 'https://cdn.jsdelivr.net/npm/pbf@4.0.1/+esm';
+    import { VectorTile } from 'https://cdn.jsdelivr.net/npm/@mapbox/vector-tile@2.0.4/+esm';
+    window.Pbf = Pbf;
+    window.VectorTile = VectorTile;
+    loadFarPois();   // the map may already be waiting for them
+  </script>
+
+  <!-- OpenCV, for Digitize, is only loaded when Digitize opens (see loadOpenCv in digitize.js) -->
+
+  <link rel="stylesheet" href="bar.css">
+  <link rel="stylesheet" href="map.css">
+  <link rel="stylesheet" href="generate.css">
+  <link rel="stylesheet" href="digitize.css">
+  <link rel="stylesheet" href="workshop.css">
+  <link rel="stylesheet" href="setup.css">
+</head>
+<body>
+
+  <div id="map"></div>
+
+  <!-- What the page is doing, or what went wrong: one line at the top -->
+  <div id="message"></div>
+
+  <!-- The paper sheet, shown over the map by Preview, in the Generate menu (see generate.js) -->
+  <div id="paper">
+    <span id="paper-tag">A4</span>
+
+    <div id="sheet">
+      <!-- The part of the sheet where the map shows. The rest of the sheet is white:
+           a thin edge all around and, when asked for, a white space on the left. -->
+      <div id="map-area">
+
+        <!-- The eight AprilTags, as in our first map generator: three along the top, one in
+             the middle of each side, three along the bottom. They are small pictures, each
+             with its number (data-number). A camera finds them on a photo of the sheet, and
+             from their places it knows where the map is. They are AprilTags of the family
+             16h5. -->
+        <img class="tag top left" src="images/tag-21.png" data-number="21" alt="">
+        <img class="tag top centre" src="images/tag-22.png" data-number="22" alt="">
+        <img class="tag top right" src="images/tag-23.png" data-number="23" alt="">
+        <img class="tag middle left" src="images/tag-24.png" data-number="24" alt="">
+        <img class="tag middle right" src="images/tag-25.png" data-number="25" alt="">
+        <img class="tag down left" src="images/tag-26.png" data-number="26" alt="">
+        <img class="tag down centre" src="images/tag-27.png" data-number="27" alt="">
+        <img class="tag down right" src="images/tag-28.png" data-number="28" alt="">
+
+        <!-- A strip with a dashed line, just left of the map, when there is a white space:
+             it is dragged sideways to make the white space wider or narrower. -->
+        <div class="grip" onpointerdown="this.setPointerCapture(event.pointerId)" onpointermove="resizeBlank(event)"></div>
+      </div>
+    </div>
+
+    <!-- The round button, outside the sheet on its left: adds the white space, or takes it away -->
+    <button id="blank-button" title="Add or remove a white space" onclick="toggleBlank()">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+    </button>
+
+    <!-- The four edges of the sheet. Dragging one makes the sheet larger or smaller.
+         onpointerdown: the edge keeps getting the moves of the pointer while the
+         mouse button is down, even when the pointer is no longer on it. -->
+    <div class="edge top" onpointerdown="this.setPointerCapture(event.pointerId)" onpointermove="resizePaper(event, 'up-down')"></div>
+    <div class="edge down" onpointerdown="this.setPointerCapture(event.pointerId)" onpointermove="resizePaper(event, 'up-down')"></div>
+    <div class="edge left" onpointerdown="this.setPointerCapture(event.pointerId)" onpointermove="resizePaper(event, 'sideways')"></div>
+    <div class="edge right" onpointerdown="this.setPointerCapture(event.pointerId)" onpointermove="resizePaper(event, 'sideways')"></div>
+  </div>
+
+  <!-- A second map that is never seen (it is placed outside the window).
+       PDF and Word draw the map of the sheet on it, with many more pixels than the screen has. -->
+  <div id="print-map"></div>
+
+  <!-- The uploaded image. It covers the map when it is chosen. -->
+  <img id="picture" alt="">
+
+  <div class="bottom main-bottom">
+
+    <!-- The bar.
+         The pointer coming over a tool asks for its menu (see wantMenu in bar.js);
+         over a tool without a menu, or leaving the bar, it asks for the menus to close.
+         Thin lines divide it into groups: the project | the map, and drawing on it | the
+         paper sheet | the workshop and its results. -->
+    <nav class="bar" id="main-bar" onmouseleave="wantMenu(null, 400)">
+
+      <!-- Project: one map, with everything chosen for it (see project.js). The word Project,
+           beside the icon, is fixed; the text below is typed by the user. -->
+      <div class="tool project-tool" onmouseenter="wantMenu(this, 150)">
+        <label>
+          <span class="project-word">
+            <svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>
+            Project
+          </span>
+          <input id="project-name" type="text" value="1" title="The text of this project" oninput="renameProject()">
+        </label>
+
+        <!-- The menu, just above the Project button: all the projects in a row, then the +
+             button. The two arrows only show when the row is too long; they move it sideways,
+             and so does the wheel of the mouse (onwheel). The + button stays in its place.
+             Import and Export, beside it, are those of Digitize (see digitize.js): Import adds
+             projects from files made by Export; Export keeps the open project in a file, with
+             its generated map and its photos, to use it again later or in another browser. -->
+        <div class="menu row-menu">
+          <button class="arrow" title="Move the row" onclick="moveRow('project-list', -200)">
+            <svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>
+          </button>
+          <div id="project-list" onwheel="this.scrollLeft += event.deltaY"></div>
+          <button class="arrow" title="Move the row" onclick="moveRow('project-list', 200)">
+            <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+          <button class="add" title="Add a new project" onclick="addProject()">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          </button>
+          <label class="upload add" title="Add projects from files made by Export, or the API keys from a file of keys">
+            <svg viewBox="0 0 24 24"><path d="M12 20V8"/><path d="m7 13 5-5 5 5"/><path d="M4 4h16"/></svg>
+            Import
+            <input type="file" accept=".geojson,.json" multiple onchange="importFiles(this)">
+          </label>
+          <button class="add" title="Keep this project in a file, with its generated map and its photos" onclick="exportDrawings(true)">
+            <svg viewBox="0 0 24 24"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>
+            Export
+          </button>
+        </div>
+      </div>
+
+      <span class="divider"></span>
+
+      <!-- Map: the map under everything, and its points of interest (see map.js) -->
+      <div class="tool" onmouseenter="wantMenu(this, 150)">
+        <button>
+          <svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14"/><path d="M15 6v14"/></svg>
+          Map
+        </button>
+
+        <!-- The menu of the Map button: the layers (only their pictures: the name of each
+             shows when the pointer stays over it), a thin line, then the POIs to show (which
+             groups, in two rows, and how many, with the slider standing on their right). The
+             POIs are in a fieldset: it turns them all off at once on a layer that has none of
+             its own (see showLayer in map.js). -->
+        <div class="menu map-menu">
+          <button id="osm-button" title="OSM default" onclick="showLayer('osm')">
+            <img src="https://tile.openstreetmap.org/14/8299/5636.png" alt="OSM default">
+          </button>
+          <button id="satellite-button" title="Satellite" onclick="showLayer('satellite')">
+            <img src="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/14/5636/8299" alt="Satellite">
+          </button>
+          <button id="streets-button" title="Streets" onclick="showLayer('streets')">
+            <img src="images/layer-streets.jpg" alt="Streets">
+          </button>
+          <button id="light-button" class="chosen" title="Light" onclick="showLayer('light')">
+            <img src="images/layer-light.jpg" alt="Light">
+          </button>
+
+          <!-- Clicking this label opens the file window of the hidden input inside it -->
+          <label id="upload-button" class="upload" title="Upload an image to draw on, in place of the map">
+            <span class="icon-box">
+              <svg viewBox="0 0 24 24"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 20h16"/></svg>
+            </span>
+            <input type="file" accept="image/*" onchange="showImage(this)">
+          </label>
+
+          <span class="divider"></span>
+
+          <fieldset id="pois" class="pois">
+            <label><input type="checkbox" id="poi-transport" checked onchange="updatePois()"> Transport</label>
+            <label><input type="checkbox" id="poi-food" onchange="updatePois()"> Food &amp; drink</label>
+            <label><input type="checkbox" id="poi-shops" onchange="updatePois()"> Shops</label>
+            <label><input type="checkbox" id="poi-education" checked onchange="updatePois()"> Education</label>
+            <label><input type="checkbox" id="poi-health" checked onchange="updatePois()"> Health</label>
+            <label><input type="checkbox" id="poi-culture" checked onchange="updatePois()"> Culture &amp; sights</label>
+            <label><input type="checkbox" id="poi-parks" checked onchange="updatePois()"> Parks &amp; sport</label>
+            <label><input type="checkbox" id="poi-services" onchange="updatePois()"> Services</label>
+            <div class="amount" title="How many POIs show">
+              Many
+              <input type="range" id="poi-amount" min="-1" max="2" step="0.5" value="1" oninput="updatePois()">
+              Few
+            </div>
+          </fieldset>
+        </div>
+      </div>
+
+      <!-- Search: a place, and the map goes there (see map.js) -->
+      <div class="tool" onmouseenter="wantMenu(this, 150)">
+        <button>
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          Search
+        </button>
+
+        <!-- The box is ready for typing as soon as the menu opens (see openMenu in bar.js).
+             Pressing Enter in the box sends the form, which starts the search. -->
+        <div class="menu search-menu">
+          <form onsubmit="searchPlace(); return false">
+            <input id="search-input" type="text" placeholder="Type a place, then press Enter">
+          </form>
+          <div id="search-message"></div>
+        </div>
+      </div>
+
+      <!-- Tools: to draw on the map with the mouse (see drawing.js): on the project, on the session
+           being recorded, or on the photo shown in Digitize (this tool then moves into the bar
+           of Digitize). The bar button shows the icon of the tool in use, with a dot of the
+           colour in use. Esc, or a click on the tool in use, puts the tool away. -->
+      <div class="tool" id="tools-tool" onmouseenter="wantMenu(this, 150)">
+        <button id="tools-button">
+          <span class="tools-icon">
+            <span id="tools-icon">
+              <svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="m14 7 3 3"/></svg>
+            </span>
+            <span id="colour-dot" style="background: #ff5b5b"></span>
+          </span>
+          Tools
+        </button>
+
+        <!-- The eight tools, then the colours, in one row -->
+        <div class="menu tools-menu">
+          <button id="pen-tool" onclick="chooseTool('pen')">
+            <svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="m14 7 3 3"/></svg>
+            Pen
+          </button>
+          <!-- The sticker, with its shapes in a bubble above it when the mouse is on it -->
+          <div class="with-bubble">
+            <button id="sticker-tool" onclick="chooseTool('sticker')">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/></svg>
+              Sticker
+            </button>
+            <div class="bubble shapes">
+              <button class="chosen" title="Circle" onclick="chooseShape('circle', this)">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>
+              </button>
+              <button title="Triangle" onclick="chooseShape('triangle', this)">
+                <svg viewBox="0 0 24 24"><path d="M12 4 21 19H3z"/></svg>
+              </button>
+              <button title="Star" onclick="chooseShape('star', this)">
+                <svg viewBox="0 0 24 24"><path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7z"/></svg>
+              </button>
+            </div>
+          </div>
+          <button id="text-tool" onclick="chooseTool('text')">
+            <svg viewBox="0 0 24 24"><path d="M5 7V4h14v3"/><path d="M12 4v16"/><path d="M9 20h6"/></svg>
+            Text
+          </button>
+          <button id="eraser-tool" onclick="chooseTool('eraser')">
+            <svg viewBox="0 0 24 24"><path d="m5 15 9-9a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3l-8 8H9z"/><path d="m9 11 5 5"/><path d="M13 19h7"/></svg>
+            Eraser
+          </button>
+          <button id="move-tool" onclick="chooseTool('move')">
+            <svg viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M3 12h18"/><path d="m9 6 3-3 3 3"/><path d="m9 18 3 3 3-3"/><path d="m6 9-3 3 3 3"/><path d="m18 9 3 3-3 3"/></svg>
+            Move
+          </button>
+          <button id="path-tool" onclick="chooseTool('path')">
+            <svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h5a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h5"/></svg>
+            Shortest path
+          </button>
+          <!-- The walking reach, with its minutes in a bubble above it when the mouse is on it -->
+          <div class="with-bubble">
+            <button id="reach-tool" onclick="chooseTool('reach')">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/><circle cx="12" cy="12" r="2"/></svg>
+              Walking reach
+            </button>
+            <label class="bubble minutes">
+              <input id="reach-minutes" type="number" value="15" min="1" max="60">
+              minutes
+            </label>
+          </div>
+          <!-- Street view (see streetview.js), with the Google Maps key in a bubble above it.
+               The key shows as dots: the menu may be on the projector. -->
+          <div class="with-bubble">
+            <button id="street-tool" onclick="chooseTool('street')">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2.5"/><path d="M9 21v-6H7.5v-4.5A2.5 2.5 0 0 1 10 8h4a2.5 2.5 0 0 1 2.5 2.5V15H15v6"/></svg>
+              Street view
+            </button>
+            <label class="bubble key">
+              Google Maps key
+              <input id="google-key" type="password" autocomplete="off" placeholder="Paste it here" onchange="setGoogleKey(this.value)">
+            </label>
+          </div>
+
+          <!-- The colour of the next drawings: 5 colours and the colour picker, in 2 rows of 3 -->
+          <div class="colours">
+            <button class="disk chosen" title="Red" style="background: #ff5b5b" onclick="chooseColour('#ff5b5b', this)"></button>
+            <button class="disk" title="Orange" style="background: #f59f00" onclick="chooseColour('#f59f00', this)"></button>
+            <button class="disk" title="Green" style="background: #22b35e" onclick="chooseColour('#22b35e', this)"></button>
+            <button class="disk" title="Blue" style="background: #3b82f6" onclick="chooseColour('#3b82f6', this)"></button>
+            <button class="disk" title="Black" style="background: #111111" onclick="chooseColour('#111111', this)"></button>
+
+            <!-- Any other colour: the rainbow disk opens the colour window of the browser -->
+            <label class="disk rainbow" title="Another colour">
+              <input type="color" value="#ff5b5b" oninput="chooseColour(this.value, this.parentNode)">
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- The line after Tools: Tools comes back before it when Digitize closes -->
+      <span class="divider" id="after-tools"></span>
+
+      <!-- Generate: the paper sheet to print (see generate.js). Its menu has the paper size (each
+           click changes between A4 and A3), Preview (shows or hides the sheet on the map), and the
+           two kinds of file: a click downloads the sheet of the preview as that kind of file. -->
+      <div class="tool" onmouseenter="wantMenu(this, 150)">
+        <button>
+          <svg viewBox="0 0 24 24"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>
+          <span id="generate-word">Generate</span>
+        </button>
+
+        <div class="menu generate-menu">
+          <button title="Paper size" onclick="changePaper()">
+            <svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/></svg>
+            <span id="paper-name">A4</span>
+          </button>
+          <button id="preview-button" onclick="togglePreview()">
+            <svg viewBox="0 0 24 24"><path d="M4 9V5h4"/><path d="M16 5h4v4"/><path d="M20 15v4h-4"/><path d="M8 19H4v-4"/></svg>
+            Preview
+          </button>
+          <button onclick="exportSheet('pdf')"><img src="images/pdf.svg" alt="">PDF</button>
+          <button onclick="exportSheet('word')"><img src="images/word.svg" alt="">Word</button>
+        </div>
+      </div>
+
+      <!-- Digitize: opens the overlay of the photos of the printed sheet (see digitize.js) -->
+      <div class="tool" onmouseenter="wantMenu(null, 400)">
+        <button onclick="openDigitize()">
+          <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          Digitize
+        </button>
+      </div>
+
+      <span class="divider"></span>
+
+      <!-- Workshop: a workshop, with a camera above the table and a projector. Its menu has
+           Markers (which tag does what, see markers.js), Camera (the camera, and where the
+           projected page is in its view: see camera.js and display.js), Steps (see steps.js)
+           and Run (see workshop.js). Workshop and Camera pulse until the camera and the display
+           are done. Run starts a session, which is recorded, then Stop ends it: its icon is a
+           triangle, then a square while it runs. -->
+      <div class="tool" onmouseenter="wantMenu(this, 150)">
+        <button id="workshop-button">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M12 16v4"/><path d="M8 20h8"/></svg>
+          Workshop
+        </button>
+
+        <div class="menu workshop-menu">
+          <button title="Marker setting: which printed tag does what" onclick="openMarkers()">
+            <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M8 8h3v3H8z"/><path d="M13 13h3v3h-3z"/><path d="M13 8h3"/><path d="M8 16h3"/></svg>
+            Markers
+          </button>
+          <button id="camera-item" title="Camera setting: the phone or webcam above the table" onclick="openCamera()">
+            <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            Camera
+          </button>
+          <button title="Workshop steps: what the map shows at each step" onclick="openSteps()">
+            <svg viewBox="0 0 24 24"><path d="M10 6h10"/><path d="M10 12h10"/><path d="M10 18h10"/><path d="M4 6h2"/><path d="M4 12h2"/><path d="M4 18h2"/></svg>
+            Steps
+          </button>
+          <button id="run-button" onclick="switchRun()">
+            <svg viewBox="0 0 24 24"><path class="play" d="M8 5v14l11-7z"/><rect class="stop" x="6" y="6" width="12" height="12" rx="2"/></svg>
+            <span id="run-word">Run</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Data: the photos, the sessions and the data of the project, in a row of small
+           pictures (see results.js; data are files of places, imported, see data.js). A click on
+           one gathers it on the map, or leaves it out. The three small buttons on the left, one
+           above the other, gather all the photos, all the sessions or all the data, or leave
+           them all out. The arrows only show when the row is too long. On the right, Import adds
+           data from a file, and Export gives all of it in one file (see digitize.js). -->
+      <div class="tool" onmouseenter="wantMenu(this, 150)">
+        <button>
+          <svg viewBox="0 0 24 24"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M6 5h12l3 8v6H3v-6z"/></svg>
+          Data
+        </button>
+
+        <div class="menu results-menu">
+          <div class="kinds">
+            <button id="photos-button" class="kind" title="All the photos, or none" onclick="switchKind('picture')">
+              <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            </button>
+            <button id="sessions-button" class="kind" title="All the sessions, or none" onclick="switchKind('session')">
+              <svg viewBox="0 0 24 24"><circle class="dot" cx="12" cy="12" r="6"/></svg>
+            </button>
+            <button id="data-button" class="kind" title="All the data, or none" onclick="switchKind('data')">
+              <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16"/><path d="M4 14.5h16"/><path d="M10 10v9"/></svg>
+            </button>
+          </div>
+          <button class="arrow" title="Move the row" onclick="moveRow('input-list', -200)">
+            <svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>
+          </button>
+          <div id="input-list" onwheel="this.scrollLeft += event.deltaY"></div>
+          <button class="arrow" title="Move the row" onclick="moveRow('input-list', 200)">
+            <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+          <label class="upload add" title="Add data from files: a table (CSV) with lon and lat columns (points) or a geometry_wkt column (lines or areas), or GeoJSON. Only what is in the project's area is kept.">
+            <svg viewBox="0 0 24 24"><path d="M12 20V8"/><path d="m7 13 5-5 5 5"/><path d="M4 4h16"/></svg>
+            Import
+            <input type="file" accept=".csv,.geojson,.json" multiple onchange="importData(this)">
+          </label>
+          <button class="add" title="The photos, the sessions and the data of this project, in one GeoJSON file without images: map programs like QGIS open it too" onclick="exportDrawings(false)">
+            <svg viewBox="0 0 24 24"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>
+            Export
+          </button>
+        </div>
+      </div>
+
+      <!-- Visualization: how the results are drawn (see results.js). A click on Sticker, Line,
+           Area, Text or Heat map shows it, or not. The mouse on Sticker, Line or Area shows
+           their types above them, each with how many there are: a click on one hides it, or
+           shows it again, and its rainbow dot changes its colour. The mouse on Heat map shows
+           its settings above it. -->
+      <div class="tool" onmouseenter="wantMenu(this, 150)">
+        <button class="wide">
+          <svg viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M6 16v-5"/><path d="M11 16V6"/><path d="M16 16v-8"/></svg>
+          Visualization
+        </button>
+
+        <div class="menu view-menu">
+          <div class="with-bubble">
+            <button id="view-stickers" class="view" onclick="switchView('stickers')">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/></svg>
+              Sticker
+            </button>
+            <div class="bubble"><div id="sticker-types" class="types" onwheel="this.scrollLeft += event.deltaY"></div></div>
+          </div>
+          <div class="with-bubble">
+            <button id="view-lines" class="view" onclick="switchView('lines')">
+              <svg viewBox="0 0 24 24"><path d="M3 17c4-8 7 4 10-4s6-6 8-4"/></svg>
+              Line
+            </button>
+            <div class="bubble"><div id="line-types" class="types" onwheel="this.scrollLeft += event.deltaY"></div></div>
+          </div>
+          <div class="with-bubble">
+            <button id="view-areas" class="view" onclick="switchView('areas')">
+              <svg viewBox="0 0 24 24"><path d="M4 8l7-4 9 5-2 10-11 1z"/></svg>
+              Area
+            </button>
+            <div class="bubble"><div id="area-types" class="types" onwheel="this.scrollLeft += event.deltaY"></div></div>
+          </div>
+          <button id="view-texts" class="view" onclick="switchView('texts')">
+            <svg viewBox="0 0 24 24"><path d="M5 7V4h14v3"/><path d="M12 4v16"/><path d="M9 20h6"/></svg>
+            Text
+          </button>
+
+          <!-- The heat map: a density surface, or hexagons in the colour of their stickers.
+               Only the settings of the style chosen show. -->
+          <div class="with-bubble">
+            <button id="view-heat" class="view" onclick="switchView('heat')">
+              <svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><circle cx="12" cy="12" r="2.5"/></svg>
+              Heat map
+            </button>
+            <div class="bubble heat-settings">
+              <button id="heat-density" onclick="setView('heatStyle', 'density')">Density</button>
+              <button id="heat-hexagon" onclick="setView('heatStyle', 'hexagon')">Hexagons</button>
+              <label class="slider density">
+                Radius
+                <input id="heat-radius" type="range" min="4" max="80" step="1" oninput="setView('radius', Number(this.value))">
+              </label>
+              <label class="slider density">
+                Intensity
+                <input id="heat-intensity" type="range" min="0.1" max="4" step="0.1" oninput="setView('intensity', Number(this.value))">
+              </label>
+              <label class="slider hexagon">
+                Size
+                <input id="hex-size" type="range" min="30" max="600" step="10" oninput="setView('hexMetres', Number(this.value))">
+              </label>
+              <label class="slider hexagon" title="Each hexagon takes the average colour of its stickers (red and blue make purple), instead of the colour most of them have">
+                Mix colours
+                <input id="hex-mix" type="checkbox" onchange="setView('mix', this.checked)">
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </nav>
+
+  </div>
+
+  <!-- The Digitize overlay (see digitize.js). Its window shows the map, with the photo on its
+       sheet, and the column of photos on its right; the rest of the page is darkened. Its bar,
+       below, has the Tools (moved there from the bar of the page), Digitize again, two sliders,
+       Import and Export. The x button closes it. -->
+  <div id="digitize">
+    <div class="window">
+
+      <!-- The photos of the sheet, one for each group of people, one under the other: a click
+           shows one, the + adds photos. The arrows only show when the column is too long; the
+           wheel of the mouse moves it too. -->
+      <div class="menu photo-row">
+        <button class="arrow" title="Move the list" onclick="moveRow('photo-list', -200)">
+          <svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>
+        </button>
+        <div id="photo-list"></div>
+        <button class="arrow" title="Move the list" onclick="moveRow('photo-list', 200)">
+          <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+
+        <!-- Clicking this label opens the file window of the hidden input inside it.
+             multiple: several photos can be chosen at once. -->
+        <label class="upload add" title="Add photos of the printed sheet">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          <input type="file" accept="image/*" multiple onchange="addPhotos(this)">
+        </label>
+      </div>
+    </div>
+
+    <div class="bottom">
+
+      <!-- The faded red circle that closes the overlay -->
+      <button class="close" title="Close Digitize" onclick="closeDigitize()">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
+      </button>
+
+      <nav class="bar" id="digitize-bar" onmouseleave="wantMenu(null, 400)">
+
+        <!-- Digitize again: looks for the drawings of the photo again -->
+        <div class="tool" onmouseenter="wantMenu(null, 400)">
+          <button onclick="digitizeAgain()" title="What was found before on this photo is replaced. What you drew by hand stays.">
+            <svg viewBox="0 0 24 24"><path d="M4 8V4h4"/><path d="M16 4h4v4"/><path d="M20 16v4h-4"/><path d="M8 20H4v-4"/><path d="M7 12h10"/></svg>
+            Digitize again
+          </button>
+        </div>
+
+        <!-- How much of the photo and of the digitized drawings shows -->
+        <div class="sliders" onmouseenter="wantMenu(null, 400)">
+          <label class="slider">
+            Photo
+            <input id="photo-opacity" type="range" min="0" max="100" value="100" oninput="showOpacity()">
+          </label>
+          <label class="slider">
+            Digitized
+            <input id="drawing-opacity" type="range" min="0" max="100" value="100" oninput="showOpacity()">
+          </label>
+        </div>
+
+        <!-- Import adds projects from files made by Export (a click on the label opens the file
+             window of the hidden input inside it). Export: the drawings of the photos and of the
+             sessions only (a small GeoJSON file, that map programs like QGIS open too), or with
+             the printed sheet and the photos (to go on with the work in another browser). -->
+        <div class="tool" onmouseenter="wantMenu(null, 400)">
+          <label class="upload" title="Add projects from files made by Export">
+            <svg viewBox="0 0 24 24"><path d="M12 20V8"/><path d="m7 13 5-5 5 5"/><path d="M4 4h16"/></svg>
+            Import
+            <input type="file" accept=".geojson,.json" multiple onchange="importFiles(this)">
+          </label>
+        </div>
+        <div class="tool" onmouseenter="wantMenu(null, 400)">
+          <button onclick="exportDrawings(false)" title="The drawings only (GeoJSON): a small file, that map programs like QGIS open too">
+            <svg viewBox="0 0 24 24"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>
+            Export
+          </button>
+        </div>
+        <div class="tool" onmouseenter="wantMenu(null, 400)">
+          <button class="wide" onclick="exportDrawings(true)" title="The drawings with the printed sheet and the photos: to go on with the work in another browser">
+            <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 8"/></svg>
+            Export with images
+          </button>
+        </div>
+
+      </nav>
+    </div>
+  </div>
+
+  <!-- The Camera window (see camera.js): what the camera sees, with the tags it finds over it.
+       Below it, the camera (the phone, or a webcam), the display (see display.js), and the
+       settings of the camera and of the search for tags. -->
+  <dialog id="camera-popup" oncancel="closeCamera()">
+    <div id="camera-view">
+      <img id="phone-view" crossorigin="anonymous" alt="">
+      <video id="webcam-view" muted playsinline></video>
+      <canvas id="camera-marks" onclick="clickView(event)"></canvas>
+      <p id="camera-note" hidden></p>
+    </div>
+
+    <div>
+      <div class="camera-source">
+        <button id="phone-button" onclick="choosePhone()">
+          <svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>
+          Phone
+        </button>
+        <input id="phone-address" placeholder="Address in IP Webcam, like 192.168.1.20:8080"
+               onkeydown="if (event.key === 'Enter') choosePhone()">
+        <button onclick="findPhone()" title="Find the phone on this network">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>
+          Find
+        </button>
+        <button id="webcam-button" onclick="connectWebcam()">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="6"/><circle cx="12" cy="10" r="2"/><path d="M8 21h8"/><path d="M12 16v5"/></svg>
+          Webcam
+        </button>
+        <select id="webcam-list" hidden onchange="chooseWebcam(this.value)"></select>
+        <span id="tag-count" class="none">No tag found</span>
+      </div>
+
+      <!-- The display: where the projected page is in the camera's view. Auto: the page shows a
+           grid of tags, that the camera finds. Manual: a number, then a click on the view where
+           that corner is. Reset: no corner is set. -->
+      <div class="display-part">
+        <b>Display</b>
+        <button onclick="defineAutomatically()" title="The page shows a grid of tags, and the camera finds its corners">Auto</button>
+        <button id="hand-button" onclick="defineByHand()" title="Click the 4 corners of the page on the camera view">Manual</button>
+        <span id="corner-buttons" hidden>
+          <button onclick="chooseCorner(0)">1</button>
+          <button onclick="chooseCorner(1)">2</button>
+          <button onclick="chooseCorner(2)">3</button>
+          <button onclick="chooseCorner(3)">4</button>
+        </span>
+        <button onclick="resetDisplay()">Reset</button>
+        <span id="display-text"></span>
+      </div>
+
+      <!-- Each setting: its name, which way helps (smaller), and its value -->
+      <div class="settings">
+        <div class="camera-settings">
+          <label class="check"><input type="checkbox" data-key="exposureAuto" onchange="setCamera(this)"> Auto exposure</label>
+          <label class="setting"><span>Exposure (ms) <small>lower = sharper tags, darker picture</small></span>
+            <input type="range" data-key="exposure" min="1" max="300" step="1" oninput="setCamera(this)"><output></output></label>
+          <label class="check"><input type="checkbox" data-key="focusAuto" onchange="setCamera(this)"> Autofocus</label>
+          <label class="setting"><span>Focus <small>higher = focuses nearer: set it until the tags look sharp</small></span>
+            <input type="range" data-key="focus" min="0.5" max="3" step="0.1" oninput="setCamera(this)"><output></output></label>
+          <label class="setting"><span>Resolution <small>higher = smaller tags read, slower</small></span>
+            <select data-key="resolution" onchange="setCamera(this)">
+              <option>640x480</option>
+              <option>1280x720</option>
+              <option>1920x1080</option>
+            </select></label>
+        </div>
+        <!-- The search for tags: folded, as it rarely needs changing -->
+        <details class="search-settings">
+          <summary>Tag search</summary>
+          <div class="search-grid">
+            <label class="setting"><span>Win max <small>higher = more tags in uneven light, slower</small></span>
+              <input type="range" data-key="winMax" min="3" max="181" step="2" oninput="setCamera(this)"><output></output></label>
+            <label class="setting"><span>Poly ×1000 <small>higher = takes blurred or bent tags, and more false ones</small></span>
+              <input type="range" data-key="poly" min="10" max="120" step="1" oninput="setCamera(this)"><output></output></label>
+            <label class="setting"><span>MinPerim ×1000 <small>lower = smaller, farther tags, more noise</small></span>
+              <input type="range" data-key="minPerim" min="1" max="100" step="1" oninput="setCamera(this)"><output></output></label>
+            <label class="setting"><span>PixCell <small>higher = reads tags more surely, slower</small></span>
+              <input type="range" data-key="pixCell" min="1" max="20" step="1" oninput="setCamera(this)"><output></output></label>
+            <label class="check"><input type="checkbox" data-key="upscale" onchange="setCamera(this)"> Upscale small regions (slower)</label>
+            <label class="setting"><span>Upscale target px <small>higher = small tags read better, slower</small></span>
+              <input type="range" data-key="upTarget" min="100" max="300" step="5" oninput="setCamera(this)"><output></output></label>
+            <label class="setting"><span>Upscale min side <small>lower = finds tinier tags, slower</small></span>
+              <input type="range" data-key="upMinSide" min="6" max="60" step="1" oninput="setCamera(this)"><output></output></label>
+            <label class="setting"><span>Upscale max side <small>higher = finds larger missed tags, slower</small></span>
+              <input type="range" data-key="upMaxSide" min="40" max="200" step="5" oninput="setCamera(this)"><output></output></label>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <button class="close" title="Close" onclick="closeCamera()">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
+    </button>
+  </dialog>
+
+  <!-- The grid of the display's Auto: 16 tags on white, over everything (see display.js),
+       with how it goes in the middle. Esc or Backspace stops it. -->
+  <dialog id="grid" oncancel="stopGrid()" onkeydown="if (event.key === 'Backspace') stopGrid()">
+    <p id="grid-text"></p>
+  </dialog>
+
+  <!-- The Markers window (see markers.js): the size of the tags, Print, then the pointers, the
+       pages and the tools, filled by showMarkers -->
+  <dialog id="markers-popup">
+    <header>
+      <b>Markers</b>
+      <label>Size <input id="tag-size" type="number" min="1" max="20" step="0.5" onchange="setTagSize(this.value)"> cm</label>
+      <button onclick="printMarkers()">
+        <svg viewBox="0 0 24 24"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>
+        Print
+      </button>
+      <button class="x" title="Close" onclick="document.getElementById('markers-popup').close()">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
+      </button>
+    </header>
+    <p id="markers-text"></p>
+    <div id="markers-body"></div>
+  </dialog>
+
+  <!-- The Steps panel (see steps.js), on the left; the map stays free beside it. The texts of
+       the open step are over the map. -->
+  <div id="steps-panel">
+    <div class="steps-head">
+      <b>Workshop steps</b>
+      <button class="x" title="Close" onclick="closeSteps()">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div id="step-list"></div>
+    <div class="steps-buttons">
+      <button onclick="addStep()">+ Add step</button>
+      <button onclick="addStepText()">+ Add text</button>
+    </div>
+    <p>The open step takes the layer and the view of the map as you change them. Its texts tell the participants what to do.</p>
+  </div>
+  <div id="step-texts"></div>
+
+  <!-- While a session is recorded: a button for each step of the project (see steps.js) -->
+  <nav id="step-bar" hidden></nav>
+
+  <!-- The popup that asks before something is deleted (see askDelete in bar.js).
+       The Delete button sends the form. -->
+  <dialog id="delete-popup">
+    <form method="dialog" onsubmit="deleteAction()">
+      <h2 id="delete-title"></h2>
+      <p id="delete-text"></p>
+      <div class="popup-buttons">
+        <button type="button" onclick="document.getElementById('delete-popup').close()">Cancel</button>
+        <button class="delete">Delete</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- The circle of the eraser, that follows the mouse on the map -->
+  <div id="eraser-ring"></div>
+
+  <!-- Street view: Google's pictures of the street, in a frame of their own (see streetview.js) -->
+  <iframe id="street-view" title="Street view"></iframe>
+
+  <!-- What the parts share, then the parts. project.js is last: the page starts at its end. -->
+  <script src="storage.js"></script>
+  <script src="bar.js"></script>
+  <script src="drawing.js"></script>
+  <script src="map.js"></script>
+  <script src="generate.js"></script>
+  <script src="results.js"></script>
+  <script src="workshop.js"></script>
+  <script src="data.js"></script>
+  <script src="vision.js"></script>
+  <script src="digitize.js"></script>
+  <script src="camera.js"></script>
+  <script src="display.js"></script>
+  <script src="markers.js"></script>
+  <script src="steps.js"></script>
+  <script src="pointers.js"></script>
+  <script src="streetview.js"></script>
+  <script src="project.js"></script>
+
+</body>
+</html>

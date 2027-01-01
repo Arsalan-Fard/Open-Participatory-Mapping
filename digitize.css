@@ -1,0 +1,127 @@
+/* digitize.css: the look of the Digitize overlay. While it is open, the page has the class
+   'digitizing' (see openDigitize): the overlay shows, and what belongs to the rest of the page
+   hides. */
+
+#digitize {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 15;              /* above the map and the uploaded image, under the messages */
+  pointer-events: none;     /* the map under the window can still be used */
+}
+
+.digitizing #digitize {
+  display: block;
+}
+
+/* The bar of the page, the paper sheet and the uploaded image hide */
+.digitizing .main-bottom,
+.digitizing #paper.shown,
+.digitizing #picture {
+  display: none !important;
+}
+
+/* The shortest path and the walking reach are not for photos */
+.digitizing #path-tool,
+.digitizing #reach-tool {
+  display: none;
+}
+
+/* The window: the map shows through it. Its very large shadow darkens the rest of the page,
+   around the bar of the overlay. */
+.window {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  bottom: 116px;
+  border-radius: 18px;
+  box-shadow: 0 0 0 100vmax rgba(31, 42, 68, 0.55);
+}
+
+/* The parts of the overlay that the pointer can use */
+.photo-row,
+#digitize .bottom {
+  pointer-events: auto;
+}
+
+/* The column of photos, on the right of the window, in the middle. It is made like the menus
+   (see bar.css), but it is always shown, and it is never taller than the window. */
+.photo-row {
+  visibility: visible;
+  opacity: 1;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: center;
+  top: 50%;
+  bottom: auto;
+  left: auto;
+  right: 12px;
+  transform: translateY(-50%);
+  max-height: calc(100% - 24px);
+  margin: 0;
+}
+
+/* The menus have an invisible strip below them (see bar.css): this one doesn't, so the map
+   below the column can still be clicked */
+.photo-row::after {
+  display: none;
+}
+
+/* The arrows point up and down */
+.photo-row .arrow {
+  padding: 2px 6px;
+}
+
+/* The photos, one under the other. When there are too many, the column scrolls up and down,
+   without a scrollbar. min-height: 0 lets it be shorter than its photos, so that it scrolls. */
+#photo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+/* A photo of the column: its small picture with its name below. A long name is cut with … */
+#photo-list button {
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#photo-list img {
+  width: 84px;
+  height: 56px;
+}
+
+/* The trash can of a photo: in the top right corner of its picture (the column would cut it
+   off above, as it scrolls) */
+#photo-list .trash {
+  top: 4px;
+  bottom: auto;
+  left: auto;
+  right: 4px;
+  transform: none;
+}
+
+/* The name of the photo on the map, above the top left corner of its picture (see
+   choosePhoto). It lets the clicks through, to the drawing tools. */
+.photo-label {
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: #ffffff;
+  font-size: 13px;
+  font-weight: bold;
+  box-shadow: 0 2px 8px rgba(31, 42, 68, 0.2);
+  pointer-events: none;
+}
+
+/* The two sliders on the bar, one under the other (a slider: see bar.css) */
+.sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 10px;
+}

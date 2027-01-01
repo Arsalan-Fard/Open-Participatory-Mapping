@@ -1,0 +1,170 @@
+/* generate.css: the look of Generate: its menu, and the paper sheet over the map. */
+
+/* The Generate menu: its four buttons side by side, each an icon with its name below */
+.generate-menu {
+  flex-wrap: nowrap;
+}
+
+.generate-menu button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 14px;
+}
+
+/* The icons of the paper and of Preview, and the drawing of a PDF file and of a Word file,
+   have the same size */
+.generate-menu svg,
+.generate-menu img {
+  width: 36px;
+  height: 44px;
+  margin: 0 auto 6px;
+  border-radius: 0;
+  background: none;
+}
+
+.generate-menu svg {
+  stroke-width: 1.5;
+}
+
+/* The paper sheet, in the middle of the window, lying on its long side.
+   A4 and A3 have the same shape, so it is the same for both. */
+#paper {
+  display: none;
+  position: fixed;
+  top: 44%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  height: min(68vh, 60vw);       /* as large as fits in the window */
+  aspect-ratio: 297 / 210;       /* the long and short sides of the sheet, in millimetres */
+  box-shadow: 0 0 0 100vmax rgba(31, 42, 68, 0.4);   /* darkens everything outside the sheet */
+  pointer-events: none;          /* the map under the sheet can still be moved */
+  user-select: none;             /* dragging an edge must not select text */
+  z-index: 15;                   /* above the map, under the bar */
+}
+
+/* The sheet itself. Nothing shows outside it (overflow): see the shadow of #map-area. */
+#sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* The part of the sheet where the map shows. generate.js gives its distance to each
+   edge of the sheet. Its very large white shadow paints the rest of the sheet white. */
+#map-area {
+  position: absolute;
+  box-shadow: 0 0 0 100vmax #ffffff;
+}
+
+/* The AprilTags: each picture has its white square included. generate.js gives
+   their width. These classes put them in the corners and in the middle of the sides. */
+.tag {
+  position: absolute;
+}
+
+.tag.top    { top: 0; }
+.tag.down   { bottom: 0; }
+.tag.left   { left: 0; }
+.tag.right  { right: 0; }
+.tag.centre { left: 50%; transform: translateX(-50%); }
+.tag.middle { top: 50%; transform: translateY(-50%); }
+
+/* The only parts of the sheet that the pointer can touch */
+.edge,
+.grip,
+#blank-button {
+  pointer-events: auto;
+}
+
+/* The four edges: strips 12px wide that lie over the edges of the sheet.
+   The pointer changes to arrows on them. touch-action: a finger drags them too. */
+.edge {
+  position: absolute;
+  touch-action: none;
+}
+
+.edge.top,
+.edge.down {
+  left: 0;
+  right: 0;
+  height: 12px;
+  cursor: ns-resize;
+}
+
+.edge.left,
+.edge.right {
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  cursor: ew-resize;
+}
+
+.edge.top   { top: -6px; }
+.edge.down  { bottom: -6px; }
+.edge.left  { left: -6px; }
+.edge.right { right: -6px; }
+
+/* The strip just left of the map, dragged sideways. Only there with a white space.
+   Its dashed line shows where the map starts. */
+.grip {
+  display: none;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 100%;                       /* its right side touches the left side of the map */
+  width: 12px;
+  border-right: 2px dashed #9aa5b8;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+#paper.with-blank .grip {
+  display: block;
+}
+
+/* The round button, outside the sheet on its left */
+#blank-button {
+  position: absolute;
+  top: 50%;
+  left: -44px;
+  transform: translateY(-50%);
+  display: flex;
+  padding: 5px;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #1f2a44;
+  box-shadow: 0 2px 8px rgba(31, 42, 68, 0.3);
+  cursor: pointer;
+}
+
+/* While the white space is there, the + is turned into a x */
+#paper.with-blank #blank-button svg {
+  transform: rotate(45deg);
+}
+
+/* The second map, for Export: far outside the window, so it is never seen */
+#print-map {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+}
+
+#paper.shown {
+  display: block;
+}
+
+/* The name of the paper size, just above the sheet */
+#paper-tag {
+  position: absolute;
+  top: -30px;
+  left: 0;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #ffffff;
+  font-size: 12px;
+}

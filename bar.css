@@ -1,0 +1,650 @@
+/* bar.css: the look of the bars at the bottom, their menus, the drawing tools, the popup and
+   the messages. It is loaded before the other CSS files of the page. */
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: #1f2a44;
+}
+
+/* The map fills the whole window */
+#map {
+  width: 100vw;
+  height: 100vh;
+}
+
+/* A bar at the bottom, in the middle: the bar of the page, or the bar of Digitize with its
+   x button beside it */
+.bottom {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  z-index: 20;             /* above the uploaded image */
+}
+
+/* The faded red circle that closes Digitize */
+.close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border: none;
+  border-radius: 50%;
+  background: #ffe3e3;
+  color: #e03131;
+  box-shadow: 0 4px 18px rgba(31, 42, 68, 0.2);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: #ffc9c9;
+}
+
+/* The white bar. The menus are placed from it (position: relative), so they are in the
+   middle of the bar, not of the bar and the x circle together. */
+.bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 8px;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 4px 18px rgba(31, 42, 68, 0.2);
+}
+
+/* The thin lines between the groups of the bar */
+.divider {
+  align-self: stretch;
+  width: 1px;
+  margin: 6px 6px;
+  background: #dde1ea;
+}
+
+/* One button of the bar: an icon with its name below. The Project is a label instead of a
+   button, because a text can be typed in it, and so is Import, because it opens a file window. */
+.tool > button,
+.tool > label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 60px;
+  padding: 8px 0;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  color: #1f2a44;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.tool:hover > button,
+.tool:hover > label {
+  background: #eef0f5;
+}
+
+/* The menu of the Project is placed from its own tool (position: relative),
+   so it sits just above its button, not in the middle of the bar. */
+.project-tool {
+  position: relative;
+}
+
+.row-menu {
+  margin-bottom: 20px;     /* 12px above the bar, like the other menus + the 8px edge of the bar */
+}
+
+/* The Project is a little wider than the other buttons, for its text, and it is always a
+   little grey */
+.project-tool > label {
+  width: 84px;
+  background: #f1f3f7;
+}
+
+.project-tool:hover > label {
+  background: #e6e9f0;
+}
+
+/* The text of the project, below. The dashed line under it shows that it can be changed. */
+#project-name {
+  width: 72px;
+  padding: 0;
+  border: none;
+  border-bottom: 1px dashed #9aa5b8;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+}
+
+#project-name:focus {
+  border-bottom-color: #18a999;
+}
+
+/* The icon with the word Project beside it, in bold */
+.project-word {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+/* A button wider than the others, so that its name fits on one line: Visualization, and
+   Export with images in Digitize */
+.tool > button.wide {
+  width: auto;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+
+/* A button that is switched on: Tools while a tool is in use */
+.tool > button.on {
+  background: #e3f6f3;
+  color: #0f766e;
+}
+
+/* The buttons that do nothing yet, or that can't be used on this layer */
+.tool > button:disabled {
+  background: none;
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* A button that is off does not open its menu */
+.tool > button:disabled + .menu {
+  display: none;
+}
+
+/* The icons are drawn with lines, in the colour of the text */
+.bottom svg,
+.photo-row svg,
+#paper svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The menu above the bar, in the middle. It is hidden until its tool is open. */
+.menu {
+  visibility: hidden;
+  opacity: 0;
+  display: flex;
+  flex-wrap: wrap;         /* in a narrow window, the choices go on two rows */
+  justify-content: center;
+  width: max-content;
+  max-width: 94vw;
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: 12px;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 4px 18px rgba(31, 42, 68, 0.2);
+}
+
+/* The menu of the tool that is open. Only one tool has the class 'open' at a time:
+   the function openMenu in bar.js gives it. A menu fades in, and goes in one go. */
+.tool.open .menu {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.15s;
+}
+
+/* An invisible strip under the menu that reaches down to the buttons,
+   so there is no gap for the pointer to cross on its way up */
+.menu::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: 20px;            /* the 12px space above the bar + the 8px edge of the bar */
+}
+
+/* One choice in a menu, like a layer in the Map menu: a small picture with its name below */
+.menu button,
+.menu .upload {
+  padding: 6px 6px 8px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: none;
+  color: #1f2a44;
+  font-family: inherit;
+  font-size: 13px;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.menu button:hover,
+.menu label:hover {
+  background: #eef0f5;
+}
+
+/* The small picture of a layer, and the box with an icon, have the same size */
+.menu img,
+.icon-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 92px;
+  height: 62px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #eef0f5;
+}
+
+/* The file input of an upload button stays hidden: its label is the button */
+.upload input {
+  display: none;
+}
+
+/* The choice that is on the screen now */
+.menu .chosen {
+  border-color: #18a999;
+}
+
+/* The popup that asks before something is deleted */
+dialog {
+  width: 340px;
+  padding: 24px;
+  border: none;
+  border-radius: 18px;
+  color: #1f2a44;
+  box-shadow: 0 10px 40px rgba(31, 42, 68, 0.3);
+}
+
+/* The page behind the popup gets a little darker */
+dialog::backdrop {
+  background: rgba(31, 42, 68, 0.35);
+}
+
+dialog h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+dialog p {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #5c677d;
+}
+
+/* Cancel and Delete, at the right */
+.popup-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.popup-buttons button {
+  padding: 9px 18px;
+  border: none;
+  border-radius: 10px;
+  background: #eef0f5;
+  color: #1f2a44;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.popup-buttons .delete {
+  background: #e03131;
+  color: #ffffff;
+}
+
+/* The Project menu: an arrow, the row of projects, an arrow, then the + button, on one line.
+   Unlike the other menus it is not in the middle of the bar: it starts at the left
+   edge of the Project button, just above it. The column of photos of Digitize is made like
+   it (see digitize.css). */
+.row-menu {
+  flex-wrap: nowrap;
+  align-items: center;
+  left: 0;
+  transform: none;
+}
+
+/* The row of projects, and the row of photos, sessions and data of Data. When it is too long,
+   it scrolls sideways, without a scrollbar. The trash can of a project, a session or a data
+   shows above the row. A scrolling box cuts off what sticks out of it, so the row gets 32px of
+   empty room at its top (padding), and is pulled up by the same 32px (margin) so that the menu
+   does not grow. */
+#project-list,
+#input-list {
+  display: flex;
+  gap: 6px;
+  min-width: 0;            /* lets the row be narrower than its entries, so that it scrolls */
+  max-width: min(420px, 55vw);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-top: 32px;
+  margin-top: -32px;
+}
+
+/* One entry of a row: its button, and its trash can above. It keeps its own width. */
+.entry {
+  flex: none;
+  position: relative;
+}
+
+.entry button {
+  padding: 8px 12px;
+}
+
+/* The trash can: a small white circle that touches the top of its entry,
+   so the pointer can go up to it without leaving the entry. Hidden until then. */
+.menu .trash {
+  visibility: hidden;
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  padding: 5px;
+  border-radius: 50%;
+  background: #ffffff;
+  background-clip: padding-box;   /* the 2px see-through edge of the button stays see-through */
+  color: #e03131;
+  box-shadow: 0 2px 8px rgba(31, 42, 68, 0.3);
+}
+
+.entry:hover .trash {
+  visibility: visible;
+}
+
+.menu .trash:hover {
+  background-color: #ffe3e3;
+}
+
+.menu .trash svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* The last project that is left can't be deleted */
+#project-list .entry:only-child .trash {
+  display: none;
+}
+
+/* The two arrows. They only show when the row is too long: the menu then has the class
+   'long' (see showProjects and showPhotos). */
+.menu .arrow {
+  display: none;
+  flex: none;
+  padding: 6px 2px;
+}
+
+.menu.long .arrow {
+  display: flex;
+}
+
+/* The + button, outside the row: it does not scroll away. So do Import and Export of the
+   Project and Data menus, with their word beside their icon. */
+.menu .add {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  background: #eef0f5;
+}
+
+/* ---------------------------------------------------------------------------
+   Drawing tools
+   --------------------------------------------------------------------------- */
+
+/* The Tools menu: each tool is an icon with its name below. So are the five items of the
+   Visualization menu (see workshop.css), and the four of the Workshop menu (see setup.css). */
+.tools-menu button,
+.view-menu .view,
+.workshop-menu button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 68px;
+  padding: 8px 4px;
+  font-size: 12px;
+  white-space: normal;
+}
+
+/* A tool with a bubble: the sticker (its shapes), the walking reach (its minutes) and Street
+   view (the Google Maps key); in the
+   Visualization menu, Sticker and Line (their types) and Heat map (its settings) */
+.with-bubble {
+  position: relative;
+}
+
+/* The bubble: just above its tool. It shows when the mouse is on the tool (or on the
+   bubble). In the Tools menu it also stays while typing in it (the minutes): elsewhere a click
+   in a bubble leaves it focused, and it would stay over the next bubble. */
+.menu .bubble,
+.menu .bubble:hover {
+  display: none;
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 4px 18px rgba(31, 42, 68, 0.2);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.with-bubble:hover .bubble,
+.tools-menu .with-bubble:focus-within .bubble {
+  display: flex;
+}
+
+/* The shapes of the stickers, in their bubble: small square buttons */
+.tools-menu .shapes button {
+  width: auto;
+  padding: 4px;
+}
+
+.shapes svg {
+  width: 22px;
+  height: 22px;
+}
+
+.minutes input,
+.key input {
+  width: 52px;
+  padding: 4px 6px;
+  border: 1px solid #c5ccd8;
+  border-radius: 6px;
+  font: inherit;
+}
+
+/* The Google Maps key, above Street view: a key is about 40 letters long */
+.key input {
+  width: 200px;
+}
+
+/* The colours, at the end of the row of tools, after a thin line: a grid of 3 columns,
+   so the 6 disks make 2 rows */
+.colours {
+  display: grid;
+  grid-template-columns: repeat(3, 26px);
+  gap: 6px;
+  align-content: center;
+  padding: 0 4px 0 12px;
+  border-left: 1px solid #dfe3ea;
+}
+
+/* A round colour. border-box: the white edge is inside its size.
+   (The buttons of a menu have their own shape: this one is more precise, so it wins.) */
+.tools-menu .disk {
+  display: block;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #c5ccd8;   /* a thin grey ring, so that a light colour still shows */
+  cursor: pointer;
+}
+
+.tools-menu .disk:hover {
+  transform: scale(1.12);
+}
+
+/* The chosen colour has a green ring */
+.tools-menu .disk.chosen {
+  box-shadow: 0 0 0 2px #18a999;
+}
+
+/* The rainbow disk, for any other colour. Its colour input covers it, unseen,
+   so a click on the disk is a click on the input, which opens the colour window. */
+.tools-menu .rainbow,
+.tools-menu .rainbow:hover {
+  position: relative;
+  background: conic-gradient(#ff5b5b, #f59f00, #fcc419, #22b35e, #3b82f6, #9c36b5, #ff5b5b);
+}
+
+.rainbow input,
+.recolour input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* The icon of the tool in use, in the bar, with a dot of the colour in use at its corner */
+.tools-icon {
+  position: relative;
+  display: flex;
+}
+
+#tools-icon {
+  display: flex;
+}
+
+#colour-dot {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+}
+
+/* The circle of the eraser: what is in it is erased. It follows the mouse (see drawing.js),
+   and the mouse goes through it, to the map. */
+#eraser-ring {
+  display: none;
+  position: fixed;
+  box-sizing: border-box;   /* its edge is inside its size: the circle is just the erased area */
+  z-index: 25;
+  transform: translate(-50%, -50%);
+  border: 2px solid #1f2a44;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 0 1px #ffffff;
+  pointer-events: none;
+}
+
+/* Street view (see streetview.js): Google's pictures of the street, above the place they show,
+   over the map and under the bar. Hidden, the frame keeps its size, so the view in it is ready
+   to show. */
+#street-view {
+  position: fixed;
+  z-index: 18;
+  width: 280px;
+  height: 360px;
+  border: 3px solid #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgba(31, 42, 68, 0.35);
+  visibility: hidden;
+}
+
+#street-view.shown {
+  visibility: visible;
+}
+
+/* The box where a text is typed on the map (see openTextBox in drawing.js).
+   Its text and edge take the colour of the drawings. */
+.text-box {
+  position: fixed;
+  z-index: 30;
+  transform: translate(-50%, -50%);
+  width: 240px;
+  padding: 8px 10px;
+  border: 2px solid;
+  border-radius: 8px;
+  outline: none;
+  background: #ffffff;
+  box-shadow: 0 4px 18px rgba(31, 42, 68, 0.2);
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: bold;
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------------------
+   Messages and sliders
+   --------------------------------------------------------------------------- */
+
+/* The line of messages, at the top, in the middle (the menus open above the bar).
+   Without a message it is hidden. */
+#message {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  max-width: 80vw;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: #1f2a44;
+  color: #ffffff;
+  font-size: 13px;
+  box-shadow: 0 4px 18px rgba(31, 42, 68, 0.2);
+}
+
+#message:empty {
+  display: none;
+}
+
+/* A slider with its name, in bold, before it */
+.slider {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.slider input {
+  width: 90px;
+  accent-color: #18a999;
+}

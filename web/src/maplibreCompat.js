@@ -1,1 +1,0 @@
-window.mapboxgl = window.maplibregl;

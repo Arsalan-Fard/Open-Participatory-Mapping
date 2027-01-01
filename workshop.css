@@ -1,0 +1,241 @@
+/* workshop.css: the look of Run, and of the Data and Visualization menus. */
+
+/* The triangle of Run, in the Workshop menu, is green. While a session runs (the page has the
+   class 'running'), Run is red, with a square: Stop. The Workshop button is red too, to say
+   where Stop is. */
+#run-button svg {
+  fill: currentColor;
+  stroke: none;
+}
+
+#run-button .play {
+  fill: #18a999;
+}
+
+#run-button .stop,
+.running #run-button .play {
+  display: none;
+}
+
+.running #run-button .stop {
+  display: inline;
+}
+
+.running #run-button,
+.running .tool > #workshop-button {
+  background: #ffe3e3;
+  color: #e03131;
+}
+
+/* While a session runs, the bar of the page can't be seen: it shows while the mouse is over
+   it, with its menus */
+.running .main-bottom {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.running .main-bottom:hover {
+  opacity: 1;
+}
+
+/* The dot of the sessions in Data is red */
+.results-menu .dot {
+  fill: #e03131;
+  stroke: none;
+}
+
+/* ---------------------------------------------------------------------------
+   Data
+   --------------------------------------------------------------------------- */
+
+/* Photos, Sessions and Data, then the row of photos, sessions and data, then Import and
+   Export, on one line */
+.results-menu {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+/* Photos, Sessions and Data: three small buttons, one above the other, with only their icon.
+   Together they are as tall as the row. */
+.kinds {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: none;
+}
+
+.results-menu .kind {
+  display: flex;
+  padding: 3px;
+}
+
+.kind svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* The row of small pictures: wider than the row of projects */
+#input-list {
+  max-width: min(560px, 60vw);
+}
+
+/* A photo, a session or a data of the row: its small picture, with its name below. A long name
+   is cut with … */
+.entry .input {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100px;
+  padding: 6px 6px 4px;
+}
+
+.input img,
+.input canvas {
+  display: block;
+  width: 84px;
+  height: 56px;
+  margin-bottom: 4px;
+  border-radius: 8px;
+}
+
+.input span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A photo, a session or a data left out of the map is faded */
+.input.off {
+  opacity: 0.35;
+}
+
+/* Photos, Sessions or Data when the project has none of its kind */
+.results-menu .kind:disabled {
+  opacity: 0.35;
+  background: none;
+  cursor: default;
+}
+
+/* Photos, Sessions or Data is green when all of its kind are on the map */
+.results-menu .chosen {
+  background: #e3f6f3;
+  color: #0f766e;
+}
+
+/* ---------------------------------------------------------------------------
+   Visualization
+   --------------------------------------------------------------------------- */
+
+/* Its five items side by side (each like a tool of the Tools menu, see bar.css) */
+.view-menu {
+  flex-wrap: nowrap;
+}
+
+/* The bubbles of Sticker, Line, Area and Heat map: above the whole menu and in its middle,
+   12px above it (like the menu above the bar), and not above their own item. So the menu
+   places them, not their item (position: static). A bubble is at least as wide as the menu, so
+   the pointer can go straight up to it from any item; its ::after fills the space between, so
+   that the bubble does not close on the way. */
+.view-menu .with-bubble {
+  position: static;
+}
+
+.view-menu .bubble,
+.view-menu .bubble:hover {
+  margin-bottom: 12px;
+  min-width: 100%;
+  box-sizing: border-box;  /* its edge is inside that width */
+  justify-content: center;
+}
+
+.view-menu .bubble::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: 20px;            /* the 12px space + the 8px edge of the menu */
+}
+
+/* The types of stickers, lines or areas, in a row in their bubble. A long row scrolls sideways. */
+.types {
+  display: flex;
+  gap: 4px;
+  max-width: min(680px, 90vw);
+  overflow-x: auto;
+  scrollbar-width: thin;
+  color: #5c677d;
+  font-size: 12px;
+}
+
+/* A type: its shape in its colour, with how many there are below it */
+.type {
+  flex: none;
+  position: relative;
+}
+
+.menu .type button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+/* The shape has a thin grey edge, so that a light colour (yellow) still shows. A line is a
+   thick stroke in its colour. */
+.type svg {
+  width: 22px;
+  height: 22px;
+  stroke: rgba(31, 42, 68, 0.35);
+  stroke-width: 1;
+}
+
+.type .line {
+  stroke-width: 3;
+}
+
+/* A type that is hidden is faded */
+.type.off button {
+  opacity: 0.3;
+}
+
+/* The rainbow dot, at the corner of the type the mouse is on: a click opens the colour window
+   (its colour input covers it, unseen, as for the rainbow disk of the Tools menu) */
+.menu .recolour,
+.menu .recolour:hover {
+  display: none;
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border-radius: 50%;
+  background: conic-gradient(#ff5b5b, #f59f00, #fcc419, #22b35e, #3b82f6, #9c36b5, #ff5b5b);
+  box-shadow: 0 0 0 1px #ffffff;
+}
+
+.menu .type:hover .recolour {
+  display: block;
+}
+
+/* The settings of the heat map: Density and Hexagons as small round buttons, then the sliders
+   of the style chosen */
+.heat-settings button {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f1f3f7;
+  font-size: 12px;
+}
+
+.heat-settings .chosen {
+  background: #e3f6f3;
+  color: #0f766e;
+}
+
+/* Mix colours: its box just after its name (not as wide as a slider) */
+.heat-settings input[type="checkbox"] {
+  width: auto;
+}
