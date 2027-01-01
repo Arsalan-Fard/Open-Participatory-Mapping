@@ -1,6 +1,6 @@
 # Open Participatory Mapping
 
-A browser-based web app for participatory mapping. Create printable paper-map surveys, automatically recognize and transform hand-drawn points (stickers), lines, and areas into GIS data, visualize the collective results, and run collaborative workshops. To let multiple participants interact with the map in real time, we suggest our low-barrier tangible setup using a projector, a smartphone (or webcam) as an overhead camera, and printed markers.
+A browser-based web app for participatory mapping. Create printable paper-map surveys, automatically recognize and transform hand-drawn points (stickers) and lines into GIS data, visualize the collective results, and run collaborative workshops. To let multiple participants interact with the map in real time, we suggest our low-barrier tangible setup using a projector, a smartphone (or webcam) as an overhead camera, and printed markers.
 
 1. [**Generate a map**](#1-generate-a-map) to print and share as a paper survey
 2. [**Digitize it**](#2-digitize-it) into GIS data and explore collective results
@@ -35,7 +35,7 @@ Combine multiple digitized sheets, recorded workshop sessions, and imported CSV 
   <img src="images/readme/collective-results.gif" width="640" alt="Collective participatory mapping results switching between a smooth density heatmap and a colour-coded hexagon grid">
 </p>
 
-## 3. Do a workshop
+## 3. Discuss the data in a workshop
 
 Run an interactive tabletop workshop to discuss the collected inputs (and any imported data) together in real time. Project the map onto a table and mount a smartphone (e.g. via IP Webcam) or webcam above it—no dedicated touch screen is required. You can prepare **Workshop steps** (each with its own map layer, view, and on-screen prompts) and click **Run** to record live sessions; everything participants draw is saved alongside the digitized paper maps in **Data**.
 
@@ -51,7 +51,7 @@ In **Workshop → Markers**, you can configure and print the AprilTag markers as
   <img src="images/readme/pointer.jpg" width="640" alt="The folded cardboard pointer tool, showing the back held with an elastic band and the front with two printed AprilTags">
 </p>
 
-- **Street view Sheey**: Placing the Street View sheet on the projected map opens a live Google Street View window for that location, oriented in the direction the card points, so participants can inspect at ground level during the discussion.
+- **Street view Sheet**: Placing the Street View sheet on the projected map opens a live Google Street View window for that location, oriented in the direction the card points, so participants can inspect at ground level during the discussion.
 
 
 ## Try it
