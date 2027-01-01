@@ -35,7 +35,7 @@ Combine multiple digitized sheets, recorded workshop sessions, and imported CSV 
   <img src="images/readme/collective-results.gif" width="640" alt="Collective participatory mapping results switching between a smooth density heatmap and a colour-coded hexagon grid">
 </p>
 
-## 3. Do a workshop
+## 3. Discuss the data in a workshop
 
 Run an interactive tabletop workshop to discuss the collected inputs (and any imported data) together in real time. Project the map onto a table and mount a smartphone (e.g. via IP Webcam) or webcam above it—no dedicated touch screen is required. You can prepare **Workshop steps** (each with its own map layer, view, and on-screen prompts) and click **Run** to record live sessions; everything participants draw is saved alongside the digitized paper maps in **Data**.
 
