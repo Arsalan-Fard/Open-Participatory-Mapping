@@ -54,6 +54,8 @@ In **Workshop → Markers**, you can configure and print the AprilTag markers as
 - **Street view Sheet**: Placing the Street View sheet on the projected map opens a live Google Street View window for that location, oriented in the direction the card points, so participants can inspect at ground level during the discussion.
 
 
+The design and testing of these cardboard tools are described in our paper: [Toward Low-Barrier Participatory Mapping Workshops: Designing Marker-Based Tangible Interactions for Projected Tabletops](https://doi.org/10.1145/3821402.3830147) (NordiCHI 2026 Adjunct).
+
 ## Try it
 
 Try it directly in your browser at **[https://arsalan-fard.github.io/Open-Participatory-Mapping/](https://arsalan-fard.github.io/Open-Participatory-Mapping/)** — nothing to install.
@@ -67,3 +69,21 @@ Free for non-commercial use, under the [PolyForm Noncommercial License 1.0.0](LI
 **For commercial use**, you need a separate license: contact [Arsalan-Fard](https://github.com/Arsalan-Fard) on GitHub.
 
 The maps, satellite images and routes come from other services, which have their own terms.
+
+
+## Citation
+
+If you use this app in your research, please cite:
+
+```bibtex
+@inproceedings{masoudifard2026lowbarrier,
+  title     = {Toward Low-Barrier Participatory Mapping Workshops: Designing Marker-Based Tangible Interactions for Projected Tabletops},
+  author    = {Masoudifard, Arsalan and Bagheri, Nasim and Lotfi, Soheil and Huron, Samuel and Mavros, Panagiotis},
+  booktitle = {Adjunct Proceedings of the 14th Nordic Conference on Human-Computer Interaction},
+  series    = {NordiCHI '26 Adjunct},
+  year      = {2026},
+  pages     = {1--8},
+  publisher = {ACM},
+  doi       = {10.1145/3821402.3830147}
+}
+```

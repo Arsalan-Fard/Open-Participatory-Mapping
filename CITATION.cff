@@ -1,0 +1,36 @@
+# GitHub reads this file for its "Cite this repository" button.
+# The paper is what people are asked to cite ("preferred-citation").
+cff-version: 1.2.0
+message: "If you use this app in your research, please cite the paper below."
+title: "Open Participatory Mapping"
+type: software
+authors:
+  - family-names: Masoudifard
+    given-names: Arsalan
+url: "https://arsalan-fard.github.io/Open-Participatory-Mapping/"
+repository-code: "https://github.com/Arsalan-Fard/Open-Participatory-Mapping"
+license: PolyForm-Noncommercial-1.0.0
+preferred-citation:
+  type: conference-paper
+  title: "Toward Low-Barrier Participatory Mapping Workshops: Designing Marker-Based Tangible Interactions for Projected Tabletops"
+  authors:
+    - family-names: Masoudifard
+      given-names: Arsalan
+    - family-names: Bagheri
+      given-names: Nasim
+    - family-names: Lotfi
+      given-names: Soheil
+    - family-names: Huron
+      given-names: Samuel
+    - family-names: Mavros
+      given-names: Panagiotis
+  collection-title: "Adjunct Proceedings of the 14th Nordic Conference on Human-Computer Interaction"
+  conference:
+    name: "NordiCHI '26 Adjunct"
+  publisher:
+    name: ACM
+  year: 2026
+  month: 10
+  start: 1
+  end: 8
+  doi: 10.1145/3821402.3830147
