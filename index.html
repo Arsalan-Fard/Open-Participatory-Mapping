@@ -346,7 +346,7 @@
            Markers (which tag does what, see markers.js), Camera (the camera, and where the
            projected page is in its view: see camera.js and display.js), Steps (see steps.js)
            and Run (see workshop.js). Workshop and Camera pulse until the camera and the display
-           are done. Run starts a session, which is recorded, then Stop ends it: its icon is a
+           are done (and the round Auto button shows, after the bar). Run starts a session, which is recorded, then Stop ends it: its icon is a
            triangle, then a square while it runs. -->
       <div class="tool" onmouseenter="wantMenu(this, 150)">
         <button id="workshop-button">
@@ -488,6 +488,13 @@
 
     </nav>
 
+    <!-- Auto, beside the bar: it shows and pulses when there is a camera but the display is not
+         defined, and defines it from here (see autoFromBar in display.js) -->
+    <button id="bar-auto" class="pulse" hidden title="Define the display: the page shows a grid of tags, and the camera finds its corners" onclick="autoFromBar()">
+      <svg viewBox="0 0 24 24"><path d="M4 9V4h5"/><path d="M15 4h5v5"/><path d="M20 15v5h-5"/><path d="M9 20H4v-5"/><path d="M9 9h6v6H9z"/></svg>
+      Auto
+    </button>
+
   </div>
 
   <!-- The Digitize overlay (see digitize.js). Its window shows the map, with the photo on its
@@ -611,7 +618,7 @@
            that corner is. Reset: no corner is set. -->
       <div class="display-part">
         <b>Display</b>
-        <button onclick="defineAutomatically()" title="The page shows a grid of tags, and the camera finds its corners">Auto</button>
+        <button id="auto-button" onclick="defineAutomatically()" title="The page shows a grid of tags, and the camera finds its corners">Auto</button>
         <button id="hand-button" onclick="defineByHand()" title="Click the 4 corners of the page on the camera view">Manual</button>
         <span id="corner-buttons" hidden>
           <button onclick="chooseCorner(0)">1</button>

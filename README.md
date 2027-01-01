@@ -1,61 +1,61 @@
 # Open Participatory Mapping
 
-A web app for mapping workshops. People mark a map together, on paper or on a table, and the app turns what they marked into data on a real map.
+A browser-based web app for participatory mapping. Create printable paper-map surveys, automatically recognize and transform hand-drawn points (stickers), lines, and areas into GIS data, visualize the collective results, and run collaborative workshops. To let multiple participants interact with the map in real time, we suggest our low-barrier tangible setup using a projector, a smartphone (or webcam) as an overhead camera, and printed markers.
 
-It has three parts:
-
-1. [**Generate**](#1-generate-a-map) a map to print
-2. [**Digitize**](#2-digitize-it) the map once people have filled it in
+1. [**Generate a map**](#1-generate-a-map) to print and share as a paper survey
+2. [**Digitize it**](#2-digitize-it) into GIS data and explore collective results
 3. [**Do a workshop**](#3-do-a-workshop) around a map projected on a table
 
 ## 1. Generate a map
 
-Choose a place, a map style, and what to show on it: transport, schools, parks, shops… The app makes a sheet to print, in A4 or A3, as a PDF or a Word file.
+Design a printable map sheet directly in the app:
+
+- Choose a **map style** (Light, Streets, Satellite, OSM default, or your own uploaded image)
+- Choose which **Points of Interest (POIs)** to display and how densely
+- Set the **page size** (A4 or A3) and optionally add an adjustable **white margin** on the left for your survey questions, legend, icons, or a QR code
+- Export as a print-ready **PDF** or editable **Word (`.docx`)** file
 
 <p align="center">
-  <img src="images/readme/sheet.jpg" width="640" alt="A printable map of Palaiseau, with eight black and white tags around it">
+  <img src="images/readme/sheet.gif" width="640" alt="Printable map of Palaiseau transitioning from a full-bleed map, to adding a white left margin, to a completed survey margin with instructions, legend icons, and a QR code">
 </p>
 
 The black and white squares around the map are [AprilTags](https://april.eecs.umich.edu/software/apriltag). They tell the app where the sheet is in a photo.
 
 ## 2. Digitize it
 
-People put stickers on the printed map and draw their routes with pens. Then take a photo of it, with any phone. The app straightens the photo, finds the stickers and the lines, and puts each one at its real place on the map. If it gets something wrong, you correct it with the drawing tools.
+After participants answer your questions by placing stickers or drawing lines and areas on the printed map, take a photo with any phone and upload it to **Digitize**. The app aligns the photo using the AprilTags, detects the stickers, lines, and areas, and places them at their real geographic coordinates (you can also refine any detection with the drawing tools). Export all inputs as a **GeoJSON** file—preserving coordinates, shapes, and colours—ready for GIS software like QGIS. All photos are processed locally in your browser and never leave your device.
 
 | The paper map | The digitized map |
 | :---: | :---: |
 | <img src="images/readme/paper-map.jpg" width="400" alt="Phone photo of the printed map, with stickers and pen lines on it"> | <img src="images/readme/digitized-map.jpg" width="400" alt="The same stickers and lines, drawn on the digital map"> |
 
-With many photos, you can see everyone's answers together, as stickers, lines or a heat map. You can also export them as GeoJSON, for map programs like QGIS.
+Combine multiple digitized sheets, recorded workshop sessions, and imported CSV or GeoJSON datasets to explore the collective results. You can visualize them as smooth **density heatmaps** or colour-coded **hexagon grids** (with optional colour mixing), **filter** individual sheets or specific marker types and colours, recolour categories, and **annotate** the map directly with text, routes, or walking-reach zones.
 
-The photos are read in your browser. They are not sent anywhere.
+<p align="center">
+  <img src="images/readme/collective-results.gif" width="640" alt="Collective participatory mapping results switching between a smooth density heatmap and a colour-coded hexagon grid">
+</p>
 
 ## 3. Do a workshop
 
-A projector shows the map on a table, and a camera above it (a webcam or a phone) watches the table. People work on the map with pieces of cardboard that have a tag printed on them.
+Run an interactive tabletop workshop to discuss the collected inputs (and any imported data) together in real time. Project the map onto a table and mount a smartphone (e.g. via IP Webcam) or webcam above it—no dedicated touch screen is required. You can prepare **Workshop steps** (each with its own map layer, view, and on-screen prompts) and click **Run** to record live sessions; everything participants draw is saved alongside the digitized paper maps in **Data**.
 
 <p align="center">
   <img src="images/Workshop.jpg" width="640" alt="The setup: cardboard objects with printed markers, a projector, a camera and a laptop, around a table with a projected map">
 </p>
 
-- **Pointers** draw, erase, move things and place stickers. Each person can have their own colour.
-- **The street view card** shows the street at the place where it stands.
+In **Workshop → Markers**, you can configure and print the AprilTag markers as a PDF and assemble the cardboard tools as guided in the app:
 
-<!-- To add the real GIF, replace the file images/readme/apriltags.gif. Nothing to change here. -->
+- **Cardboard pointer tool**: A folded cardboard token with a printed AprilTag on each wing and a colour per participant. Closed, it moves a cursor on the map; pinched open, it acts—drawing lines, placing stickers (hold still for a second), moving drawings, or erasing. Flipping the pointer over reveals a back pair of tags that opens a radial menu on the table to switch tools.
+
 <p align="center">
-  <img src="images/readme/apriltags.gif" width="640" alt="Using the tags on the projected map">
+  <img src="images/readme/pointer.jpg" width="640" alt="The folded cardboard pointer tool, showing the back held with an elastic band and the front with two printed AprilTags">
 </p>
 
-A workshop can have steps, each with its own map and instructions. What people draw is saved, and you can look at it later next to the digitized maps.
+- **Street view Sheey**: Placing the Street View sheet on the projected map opens a live Google Street View window for that location, oriented in the direction the card points, so participants can inspect at ground level during the discussion.
+
 
 ## Try it
 
-You need [Python](https://www.python.org/downloads/) and an internet connection. In the folder of the app, run:
+Try it directly in your browser at **[https://arsalan-fard.github.io/Open-Participatory-Mapping/](https://arsalan-fard.github.io/Open-Participatory-Mapping/)** — nothing to install.
 
-```
-python -m http.server 5058 --bind 127.0.0.1
-```
-
-Then open <http://127.0.0.1:5058> in your browser.
-
-Street view also needs a Google Maps key. You can paste it in **Tools**, above **Street view**.
+> Street view requires a Google Maps API key (with the Maps JavaScript API enabled), which you can paste under **Tools → Street view**.

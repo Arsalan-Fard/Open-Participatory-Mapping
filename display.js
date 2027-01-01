@@ -121,6 +121,17 @@ var gridAdvice = {
   none: 'No consistent fit yet.'
 };
 
+// The round Auto button beside the bar: the Camera window opens, as the camera only runs there,
+// and Auto starts by itself with the first picture of the camera (see cameraStarted in
+// camera.js). Once the corners are found, the window closes: the map is back. If the grid is
+// stopped before, the window stays, to change the exposure or to set the corners by hand.
+var autoFromMap = false;
+
+function autoFromBar() {
+  autoFromMap = true;
+  openCamera();
+}
+
 // Auto: the grid covers the page. Esc or Backspace stops it.
 function defineAutomatically() {
   if (!cameraOn) {
@@ -128,7 +139,10 @@ function defineAutomatically() {
     return;
   }
   if (!document.getElementById('corner-buttons').hidden) defineByHand();   // hides the buttons 1 to 4
+  showDisplayText('Getting OpenCV ready…');
   whenOpenCvReady(function () {
+    showDisplayText('');
+    if (!cameraOn) return;   // the window was closed meanwhile
     var grid = document.getElementById('grid');
     grid.querySelectorAll('img').forEach(function (img) { img.remove(); });
     for (var n = 0; n < 16; n++) {
@@ -147,6 +161,7 @@ function defineAutomatically() {
 
 // The grid goes away (with Esc, Backspace, or once the corners are found)
 function stopGrid() {
+  autoFromMap = false;
   if (!gridShown) return;
   gridShown = false;
   document.getElementById('grid').close();
@@ -190,11 +205,13 @@ function fitGrid() {
     return { x: p.x / size.width, y: p.y / size.height };
   });
   keepDisplay();
+  var backToMap = autoFromMap;
   stopGrid();
   showDisplayText('All 4 corners set ✓ (automatically)');
   chooseCorner(null);
   drawMarks();
   showSetupState();
+  if (backToMap) closeCamera();
 }
 
 // The average of some lists of 4 corners

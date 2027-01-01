@@ -86,7 +86,6 @@ function closeCamera() {
   cameraOpen = false;
   if (!tagsOn) stopCamera();
   document.getElementById('camera-popup').close();
-  showSetupState();
 }
 
 // The kept camera starts, if it is not running yet, and the tags are looked for in its pictures
@@ -276,6 +275,7 @@ function cameraStarted(kind) {
   showCameraSettings();
   showWebcamControls();
   showSetupState();
+  if (autoFromMap) defineAutomatically();
 }
 
 // The camera stops: the phone's video is no longer read, the webcam is turned off
@@ -292,6 +292,7 @@ function stopCamera() {
   shotIsNew = false;
   tags = [];
   drawMarks();
+  showSetupState();
 }
 
 // The picture of the camera that runs, for the search (a photo of the phone), and the size of
@@ -697,9 +698,14 @@ function drawMarks() {
 // ---------------------------------------------------------------------------
 
 // The Workshop button, and Camera in its menu, pulse until the setup is done: a camera was seen
-// working, and the 4 corners of the display are set
+// working, and the 4 corners of the display are set. Once there is a camera, only the corners
+// are left to set: the round Auto button shows beside the bar, and Auto pulses in the Camera
+// window while the camera runs (see display.js).
 function showSetupState() {
-  var toDo = !camera.source || cornerPlaces.indexOf(null) >= 0;
+  var noCorners = cornerPlaces.indexOf(null) >= 0;
+  var toDo = !camera.source || noCorners;
   document.getElementById('workshop-button').classList.toggle('pulse', toDo);
   document.getElementById('camera-item').classList.toggle('pulse', toDo);
+  document.getElementById('bar-auto').hidden = !camera.source || !noCorners;
+  document.getElementById('auto-button').classList.toggle('pulse', cameraOn && noCorners);
 }

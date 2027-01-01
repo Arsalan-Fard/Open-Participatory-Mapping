@@ -15,6 +15,37 @@
   50% { box-shadow: 0 0 0 4px rgba(24, 169, 153, 0.45); }
 }
 
+/* Auto, the round button at the right of the bar (see showSetupState in camera.js). It is placed
+   from the bar, which so stays in the middle of the page. */
+#bar-auto {
+  position: absolute;
+  left: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 64px;
+  height: 64px;
+  margin-left: 14px;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #1f2a44;
+  filter: drop-shadow(0 4px 9px rgba(31, 42, 68, 0.2));   /* (the pulse uses box-shadow) */
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#bar-auto[hidden] {
+  display: none;
+}
+
+#bar-auto:hover {
+  background: #eef0f5;
+}
+
 /* The icons of the windows are drawn with lines, like those of the bar */
 #camera-popup svg,
 #markers-popup svg,
