@@ -40,7 +40,7 @@ Combine multiple digitized sheets, recorded workshop sessions, and imported CSV 
 Run an interactive tabletop workshop to discuss the collected inputs (and any imported data) together in real time. Project the map onto a table and mount a smartphone (e.g. via IP Webcam) or webcam above it—no dedicated touch screen is required. You can prepare **Workshop steps** (each with its own map layer, view, and on-screen prompts) and click **Run** to record live sessions; everything participants draw is saved alongside the digitized paper maps in **Data**.
 
 <p align="center">
-  <img src="images/Workshop.jpg" width="640" alt="The setup: cardboard objects with printed markers, a projector, a camera and a laptop, around a table with a projected map">
+  <img src="images/readme/Workshop.jpg" width="640" alt="The setup: cardboard objects with printed markers, a projector, a camera and a laptop, around a table with a projected map">
 </p>
 
 In **Workshop → Markers**, you can configure and print the AprilTag markers as a PDF and assemble the cardboard tools as guided in the app:
